@@ -1,0 +1,76 @@
+{
+  "color": [
+    {
+      "name": "bg_ListColor",
+      "value": "#333333"
+    },
+    {
+      "name": "bg_white",
+      "value": "#ffffff"
+    },
+    {
+      "name": "navBar_font_color",
+      "value": "#cccccc"
+    },
+    {
+      "name": "divider_color",
+      "value": "#1affffff"
+    },
+    {
+      "name": "scrollBarColor",
+      "value": "#33ffffff"
+    },
+    {
+      "name": "fileItemBgColor",
+      "value": "#3d3d3d"
+    },
+    {
+      "name": "fileItemBorderColor",
+      "value": "#007dff"
+    },
+    {
+      "name": "trackColor",
+      "value": "#4dffffff"
+    },
+    {
+      "name": "selectedColor",
+      "value": "#007dff"
+    },
+    {
+      "name": "durationFontColor",
+      "value": "#909090"
+    },
+    {
+      "name": "empty_text_color",
+      "value": "#6a6a6a"
+    },
+    {
+      "name": "volumeBgColor",
+      "value": "#424242"
+    },
+    {
+      "name": "settingBgColor",
+      "value": "#282828"
+    },
+    {
+      "name": "settingItemBgColor",
+      "value": "#393939"
+    },
+    {
+      "name": "settingItemBorderColor",
+      "value": "#585858"
+    },
+    {
+      "name": "settingBorderColor",
+      "value": "#8a8a8a"
+    },
+    {
+      "name": "divider_vertical_color",
+      "value": "#6d6d6d"
+    },
+    {
+      "name": "delete_color",
+      "value": "#fa2a2d"
+    }
+  ]
+}

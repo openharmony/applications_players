@@ -1,0 +1,216 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Media Player"
+    },
+    {
+      "name": "read_video",
+      "value": "Read Video"
+    },
+    {
+      "name": "write_video",
+      "value": "Write Video"
+    },
+    {
+      "name": "read_audio",
+      "value": "Read Audio"
+    },
+    {
+      "name": "write_audio",
+      "value": "Write Audio"
+    },
+    {
+      "name": "no_all_permission_dialog",
+      "value": "Video and audio file access permissions are not granted. Unable to read audio and video files. Please enable the permissions in Settings."
+    },
+    {
+      "name": "no_video_permission_dialog",
+      "value": "Video file access permission is not granted. Unable to read video files. Please enable the permission in Settings."
+    },
+    {
+      "name": "no_audio_permission_dialog",
+      "value": "Audio file access permission is not granted. Unable to read audio files. Please enable the permission in Settings."
+    },
+    {
+      "name": "ok",
+      "value": "Confirm"
+    },
+    {
+      "name": "speed_Multiplier",
+      "value": "speed"
+    },
+    {
+      "name": "delete_desc_tip",
+      "value": "Are you sure you want to delete the selected media file?"
+    },
+    {
+      "name": "delete_all_btn",
+      "value": "Simultaneously delete local files."
+    },
+    {
+      "name": "cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "delete",
+      "value": "Delete"
+    },
+    {
+      "name": "no_files",
+      "value": "No Files"
+    },
+    {
+      "name": "setting",
+      "value": "Settings"
+    },
+    {
+      "name": "privacy",
+      "value": "Privacy"
+    },
+    {
+      "name": "remember_recent",
+      "value": "Remember recent media."
+    },
+    {
+      "name": "remember_recent_desc",
+      "value": "When enabled, saves playlist and last played state."
+    },
+    {
+      "name": "about",
+      "value": "About"
+    },
+    {
+      "name": "version_number",
+      "value": "Version: V%s"
+    },
+    {
+      "name": "play_list",
+      "value": "Playlist"
+    },
+    {
+      "name": "media_list",
+      "value": "Media Library"
+    },
+    {
+      "name": "select_all",
+      "value": "Select All"
+    },
+    {
+      "name": "play_fail_desc",
+      "value": "The audio and video are damaged or deleted, and cannot be played."
+    },
+    {
+      "name": "file_not_found_desc",
+      "value": "File not found. Delete playback history and media library record?"
+    },
+    {
+      "name": "media_unsupported_format",
+      "value": "This device does not support the video codec and cannot play this file."
+    },
+    {
+      "name": "tip_previous",
+      "value": "Previous"
+    },
+    {
+      "name": "tip_next",
+      "value": "Next"
+    },
+    {
+      "name": "tip_play",
+      "value": "Play"
+    },
+    {
+      "name": "tip_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "tip_play_speed",
+      "value": "Speed: %s"
+    },
+    {
+      "name": "tip_play_time",
+      "value": "Progress"
+    },
+    {
+      "name": "tip_total_time",
+      "value": "Duration"
+    },
+    {
+      "name": "tip_fullscreen",
+      "value": "Fullscreen"
+    },
+    {
+      "name": "tip_exit_fullscreen",
+      "value": "Exit Fullscreen"
+    },
+    {
+      "name": "tip_muted",
+      "value": "Muted"
+    },
+    {
+      "name": "tip_volume",
+      "value": "Volume: %d%"
+    },
+    {
+      "name": "tip_loop_sequence",
+      "value": "Sequential"
+    },
+    {
+      "name": "tip_loop_single",
+      "value": "Repeat One"
+    },
+    {
+      "name": "tip_loop_list",
+      "value": "Repeat All"
+    },
+    {
+      "name": "tip_scan",
+      "value": "Scan"
+    },
+    {
+      "name": "tip_import",
+      "value": "Import"
+    },
+    {
+      "name": "toast_scan_result",
+      "value": "Updated %s files"
+    },
+    {
+      "name": "toast_import_result",
+      "value": "Imported %s files"
+    },
+    {
+      "name": "toast_add_result",
+      "value": "Added %s file(s) to the playlist"
+    },
+    {
+      "name": "tip_mute",
+      "value": "Mute"
+    },
+    {
+      "name": "tip_unmute",
+      "value": "Unmute"
+    },
+    {
+      "name": "tip_sidebar_collapse",
+      "value": "Collapse sidebar"
+    },
+    {
+      "name": "tip_sidebar_expand",
+      "value": "Expand sidebar"
+    },
+    {
+      "name": "add_to_playlist",
+      "value": "Add to Playlist"
+    }
+  ]
+}

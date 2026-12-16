@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "pc_common",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "2in1"
+    ]
+  }
+}

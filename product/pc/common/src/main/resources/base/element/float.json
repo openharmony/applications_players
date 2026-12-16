@@ -1,0 +1,267 @@
+{
+  "float": [
+    {
+      "name": "w_1",
+      "value": "1vp"
+    },
+    {
+      "name": "w_2",
+      "value": "2vp"
+    },
+    {
+      "name": "w_3",
+      "value": "3vp"
+    },
+    {
+      "name": "w_5",
+      "value": "5vp"
+    },
+    {
+      "name": "w_6",
+      "value": "6vp"
+    },
+    {
+      "name": "w_8",
+      "value": "8vp"
+    },
+    {
+      "name": "w_10",
+      "value": "10vp"
+    },
+    {
+      "name": "w_12",
+      "value": "12vp"
+    },
+    {
+      "name": "w_15",
+      "value": "15vp"
+    },
+    {
+      "name": "w_16",
+      "value": "16vp"
+    },
+    {
+      "name": "w_18",
+      "value": "18vp"
+    },
+    {
+      "name": "w_20",
+      "value": "20vp"
+    },
+    {
+      "name": "w_21",
+      "value": "21vp"
+    },
+    {
+      "name": "w_22",
+      "value": "22vp"
+    },
+    {
+      "name": "w_23",
+      "value": "23vp"
+    },
+    {
+      "name": "w_24",
+      "value": "24vp"
+    },
+    {
+      "name": "w_25",
+      "value": "25vp"
+    },
+    {
+      "name": "w_26",
+      "value": "26vp"
+    },
+    {
+      "name": "w_28",
+      "value": "28vp"
+    },
+    {
+      "name": "w_32",
+      "value": "32vp"
+    },
+    {
+      "name": "w_40",
+      "value": "40vp"
+    },
+    {
+      "name": "w_42",
+      "value": "42vp"
+    },
+    {
+      "name": "w_48",
+      "value": "48vp"
+    },
+    {
+      "name": "w_50",
+      "value": "50vp"
+    },
+    {
+      "name": "w_54",
+      "value": "54vp"
+    },
+    {
+      "name": "w_58",
+      "value": "58vp"
+    },
+    {
+      "name": "w_60",
+      "value": "60vp"
+    },
+    {
+      "name": "w_72",
+      "value": "72vp"
+    },
+    {
+      "name": "w_80",
+      "value": "80vp"
+    },
+    {
+      "name": "w_83",
+      "value": "83vp"
+    },
+    {
+      "name": "w_93",
+      "value": "93vp"
+    },
+    {
+      "name": "w_96",
+      "value": "96vp"
+    },
+    {
+      "name": "w_100",
+      "value": "100vp"
+    },
+    {
+      "name": "w_115",
+      "value": "115vp"
+    },
+    {
+      "name": "w_120",
+      "value": "120vp"
+    },
+    {
+      "name": "w_132",
+      "value": "132vp"
+    },
+    {
+      "name": "w_146",
+      "value": "146vp"
+    },
+    {
+      "name": "w_158",
+      "value": "158vp"
+    },
+    {
+      "name": "w_160",
+      "value": "160vp"
+    },
+    {
+      "name": "w_173",
+      "value": "173vp"
+    },
+    {
+      "name": "w_176",
+      "value": "179vp"
+    },
+    {
+      "name": "w_183",
+      "value": "183vp"
+    },    {
+      "name": "wh_200",
+      "value": "200vp"
+    },
+    {
+      "name": "w_206",
+      "value": "206vp"
+    },
+    {
+      "name": "w_209",
+      "value": "209vp"
+    },
+    {
+      "name": "w_210",
+      "value": "210vp"
+    },
+    {
+      "name": "wh_216",
+      "value": "216vp"
+    },
+    {
+      "name": "w_225",
+      "value": "225vp"
+    },
+    {
+      "name": "w_226",
+      "value": "226vp"
+    },
+    {
+      "name": "wh_240",
+      "value": "240vp"
+    },
+    {
+      "name": "w_257",
+      "value": "257vp"
+    },
+    {
+      "name": "w_302",
+      "value": "302vp"
+    },
+    {
+      "name": "w_332",
+      "value": "332vp"
+    },
+    {
+      "name": "w_380",
+      "value": "380vp"
+    },
+    {
+      "name": "w_397",
+      "value": "397vp"
+    },
+    {
+      "name": "w_450",
+      "value": "450vp"
+    },
+    {
+      "name": "w_546",
+      "value": "546vp"
+    },
+    {
+      "name": "font_12",
+      "value": "12fp"
+    },
+    {
+      "name": "font_14",
+      "value": "14fp"
+    },
+    {
+      "name": "font_16",
+      "value": "16fp"
+    },
+    {
+      "name": "font_18",
+      "value": "18fp"
+    },
+    {
+      "name": "font_20",
+      "value": "20fp"
+    },
+    {
+      "name": "font_22",
+      "value": "22fp"
+    },
+    {
+      "name": "font_24",
+      "value": "24fp"
+    },
+    {
+      "name": "stylus_offset_x",
+      "value": "100vp"
+    },
+    {
+      "name": "stylus_offset_y",
+      "value": "-24vp"
+    }
+  ]
+}

@@ -6,6 +6,15 @@
 
 本应用为系统预置应用，用户可从桌面图标、文件管理器「打开方式」等场景进入播放器。
 
+本工程为多 product 工程，两个 product 共用包名、签名与 `AppScope` 应用级配置：
+
+| product   | 设备形态  | 源码目录                         | 说明文档                                   |
+| --------- | ----- | ---------------------------- | -------------------------------------- |
+| `default` | 手机、平板 | `product/default/`、`common/` | 本文档                                    |
+| `pc`      | 2in1  | `product/pc/`                | [docs/README_pc.md](docs/README_pc.md) |
+
+除特别说明外，本文档以下内容描述 `default` product。
+
 ### 核心能力
 
 **媒体列表浏览**
@@ -19,7 +28,7 @@
 - 支持本地路径播放，点击音频/视频文件进入对应播放页并自动起播。
 - 播放模式：顺序播放、列表循环、单曲循环、随机播放。
 - 倍速播放多档可选，音频无杂音，视频音画同步。
-- 视频横竖屏自动适配，播放不中断；音频页支持收起为迷你播放条。
+- 视频横竖屏自动适配，播放不中断；音频页支持收起为小型播放条。
 - 手势调节亮度与音量、长按临时倍速。
 - 播控中心（AVSession）展示封面与播控按钮，支持后台音频播放与通知栏提示。
 - 视频画中画（PiP）悬浮小窗继续播放，支持分屏模式。
@@ -40,15 +49,26 @@
 播放器采用分层与模块化设计，按产品形态、业务特性与公共能力组织代码，如图：
 ![架构说明](docs/figures/Player.png)
 
+图为 `default` product 的架构，`pc` product 的架构见 [docs/README_pc.md](docs/README_pc.md)。
+
 ### 应用层分层设计
 
 整体可划分为产品层、特性层、公共层：
 
 | 层次 | 主要目录 | 说明                                                                                |
 |------| -------------- |-----------------------------------------------------------------------------------|
-| 产品层 | `entry` | 手机、平板同一hap入口：承载应用入口、主页面、Ability 生命周期与页面导航。                                        |
-| 特性层 | `feature/media`、`feature/player`、`feature/search`、`feature/playlist` | 媒体列表浏览、音视频播放、搜索、歌单管理。                                                             |
+| 产品层 | `product/default/entry` | 手机、平板同一hap入口：承载应用入口、主页面、Ability 生命周期与页面导航。                                        |
+| 特性层 | `product/default/feature/media`、`product/default/feature/player`、`product/default/feature/search`、`product/default/feature/playlist` | 媒体列表浏览、音视频播放、搜索、歌单管理。                                                             |
 | 公共层 | `common` | 媒体扫描与监听、系统上下文、权限管理、数据库与持久化、播放引擎、数据源与模型、搜索索引、通知、公共UI组件、工具集。 |
+
+**多 product 模块划分**
+
+| product   | 产品层                                  | 特性层                                                          | 公共层                                  |
+| --------- | ------------------------------------ | ------------------------------------------------------------ | ------------------------------------ |
+| `default` | `product/default/entry`（模块名 `phone`） | `product/default/feature/media`、`player`、`search`、`playlist` | `common`（模块名 `common`）               |
+| `pc`      | `product/pc/entry`（模块名 `pc`）         | —                                                            | `product/pc/common`（模块名 `pc_common`） |
+
+模块与 product 的对应关系在 `build-profile.json5` 的 `modules[].targets[].applyToProducts` 中声明。
 
 **产品层模块说明**
 
@@ -114,10 +134,10 @@
 
 ## 编译构建
 
-本工程为多模块 HAR + HAP 应用工程，使用 Hvigor 构建，产物为 `com.ohos.players` 系统应用包。
+本工程为多 product、多模块 HAR + HAP 应用工程，使用 Hvigor 构建，产物为 `com.ohos.players` 系统应用包。
 
 ### 环境要求
-- OpenHarmony SDK（本工程compileSdkVersion为"26.0.0"，compatibleSdkVersion和targetVersion为23）
+- OpenHarmony SDK：`default` product 的 compileSdkVersion 为 "26.0.0"，compatibleSdkVersion 和 targetSdkVersion 为 23；`pc` product 三者均为 23
 - DevEco Studio 或命令行 Hvigor 工具链
 - 系统签名证书（见 `signature/`）
 
@@ -126,25 +146,37 @@
 在工程根目录执行：
 
 ```bash
-# 使用 DevEco Studio 打开工程后执行 Build，或使用 hvigor 命令行
-hvigorw assembleHap
+# 构建 default product（手机、平板）
+hvigorw assembleApp -p product=default
+
+# 构建 pc product（2in1）
+hvigorw assembleApp -p product=pc
 ```
+
+也可使用 DevEco Studio 打开工程，选择对应 product 后执行 Build。
+
+### 构建产物
+
+| product   | 应用包                                                             | 入口 HAP                                                            |
+| --------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `default` | `build/outputs/default/applications_players-default-signed.app` | `product/default/entry/build/default/outputs/default/Players.hap` |
+| `pc`      | `build/outputs/pc/applications_players-pc-signed.app`           | `product/pc/entry/build/pc/outputs/default/pc-default-signed.hap` |
 
 ## 播放器开发
 
-播放器采用 **ArkTS** 语言开发，UI 基于 ArkUI Stage 模型。应用通过 `MainAbility` 承载主界面，通过 `feature/media` / `feature/player` 完成媒体浏览与播放业务，并通过 `common` 保持数据、扫描与播放引擎能力。开发可参考：[ArkUI 开发概述](https://gitcode.com/openharmony/docs/blob/master/zh-cn/application-dev/ui/arkts-ui-development-overview.md)
+播放器采用 **ArkTS** 语言开发，UI 基于 ArkUI Stage 模型。应用通过 `MainAbility` 承载主界面，通过 `product/default/feature/media` / `product/default/feature/player` 完成媒体浏览与播放业务，并通过 `common` 保持数据、扫描与播放引擎能力。开发可参考：[ArkUI 开发概述](https://gitcode.com/openharmony/docs/blob/master/zh-cn/application-dev/ui/arkts-ui-development-overview.md)
 
 ### 基于已有模块的开发
 
 适用场景：对已有能力做功能定制，例如调整扫描策略、扩展播放页交互、修改歌单排序、优化搜索体验等。
 
-明确改动点：按业务边界定位到 `entry`（入口与首页）、`feature/media`（媒体列表）、`feature/player`（播放）、`feature/playlist`（歌单）、`feature/search`（搜索）或 `common`（公共能力）。
+明确改动点：按业务边界定位到 `product/default/entry`（入口与首页）、`product/default/feature/media`（媒体列表）、`product/default/feature/player`（播放）、`product/default/feature/playlist`（歌单）、`product/default/feature/search`（搜索）或 `common`（公共能力）。
 
 以下列举一些常见的修改场景：
 
 **场景1：修改媒体列表链路**
-   - 页面入口位于 `feature/media/src/main/ets/components/MediaAggregateView.ets`
-   - 业务逻辑位于 `feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`
+   - 页面入口位于 `product/default/feature/media/src/main/ets/components/MediaAggregateView.ets`
+   - 业务逻辑位于 `product/default/feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`
 
 例如，需在媒体列表加载完成后新增自定义处理，可在`MediaAggregateViewModel.loadMediaFiles()`的回调后添加相关逻辑：
 ```typescript
@@ -166,9 +198,9 @@ public async loadMediaFiles(mediaType: MediaType, forceRefresh: boolean = false)
 ```
 **场景2：修改播放链路**
 
-   - 页面入口位于 `feature/player/src/main/ets/pages/AudioPage.ets`（音频）、`feature/player/src/main/ets/pages/VideoPlayPage.ets`（视频）
-   - 播放控制位于 `feature/player/src/main/ets/controller/AVPlayerController.ets`
-   - 会话管理位于 `feature/player/src/main/ets/session/AudioPlaybackSession.ets` / `VideoPlaybackSession.ets`
+   - 页面入口位于 `product/default/feature/player/src/main/ets/pages/AudioPage.ets`（音频）、`product/default/feature/player/src/main/ets/pages/VideoPlayPage.ets`（视频）
+   - 播放控制位于 `product/default/feature/player/src/main/ets/controller/AVPlayerController.ets`
+   - 会话管理位于 `product/default/feature/player/src/main/ets/session/AudioPlaybackSession.ets` / `VideoPlaybackSession.ets`
 
 例如，需调整倍速控制逻辑，在`AVPlayerController.setSpeed()`中扩展：
 ```typescript
@@ -189,8 +221,8 @@ setSpeed(speed: number): void {
 }
 ```
 **场景3：修改歌单链路**
-   - 页面入口位于 `feature/playlist/src/main/ets/components/PlaylistDetailView.ets`
-   - 业务编排位于 `entry/src/main/ets/viewmodel/PlaylistViewModel.ets`
+   - 页面入口位于 `product/default/feature/playlist/src/main/ets/components/PlaylistDetailView.ets`
+   - 业务编排位于 `product/default/entry/src/main/ets/viewmodel/PlaylistViewModel.ets`
    - 数据持久化位于 `common/src/main/ets/persistence/rdb/MediaDbManager.ets`
 
 例如，若需在创建歌单时新增名称校验，修改 `PlaylistViewModel.submitNameDialog()`：
@@ -209,8 +241,8 @@ public async submitNameDialog(name: string): Promise<void> {
 }
 ```
 **场景4：修改搜索链路**
-   - 页面入口位于 `feature/search/src/main/ets/components/SearchOverlay.ets`
-   - 业务逻辑位于 `feature/search/src/main/ets/viewmodel/SearchViewModel.ets`
+   - 页面入口位于 `product/default/feature/search/src/main/ets/components/SearchOverlay.ets`
+   - 业务逻辑位于 `product/default/feature/search/src/main/ets/viewmodel/SearchViewModel.ets`
    - 搜索索引位于 `common/src/main/ets/search/SearchIndexManager.ets`
 
 例如，需调整搜索结果评分权重，修改`SearchScorer`中的评分逻辑：
@@ -236,7 +268,7 @@ public static scoreFile(file: FileInfo, keywords: string[]): MatchResult {
 }
 ```
 **场景5：修改UI组件**
-   - 首页组件位于 `entry/src/main/ets/components/`。
+   - 首页组件位于 `product/default/entry/src/main/ets/components/`。
    - 通用组件位于 `common/src/main/ets/component/`。
 
 例如，需要全局调整空状态样式，直接修改`EmptyStateView`：
@@ -272,18 +304,18 @@ export struct EmptyStateView {
 
 | 目标     | 路径                                                                                                  |
 |--------|-----------------------------------------------------------------------------------------------------|
-| 应用首页   | `entry/src/main/ets/pages/MainPage.ets`                                                        |
-| 媒体列表   | `feature/media/src/main/ets/components/MediaAggregateView.ets`                                             |
-| 媒体列表 ViewModel | `feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`                                        |
-| 音频播放页  | `feature/player/src/main/ets/pages/AudioPage.ets`                                            |
-| 视频播放页 | `feature/player/src/main/ets/pages/VideoPlayPage.ets`、`feature/player/src/main/ets/controller/VideoPlayerController.ets` |
-| 歌单管理 | `feature/playlist/src/main/ets/components/PlaylistDetailView.ets` |
-| 搜索页面   | `feature/search/src/main/ets/components/SearchOverlay.ets`                                    |
+| 应用首页   | `product/default/entry/src/main/ets/pages/MainPage.ets`                                                        |
+| 媒体列表   | `product/default/feature/media/src/main/ets/components/MediaAggregateView.ets`                                             |
+| 媒体列表 ViewModel | `product/default/feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`                                        |
+| 音频播放页  | `product/default/feature/player/src/main/ets/pages/AudioPage.ets`                                            |
+| 视频播放页 | `product/default/feature/player/src/main/ets/pages/VideoPlayPage.ets`、`product/default/feature/player/src/main/ets/controller/VideoPlayerController.ets` |
+| 歌单管理 | `product/default/feature/playlist/src/main/ets/components/PlaylistDetailView.ets` |
+| 搜索页面   | `product/default/feature/search/src/main/ets/components/SearchOverlay.ets`                                    |
 | 播放引擎（队列/历史/续播） | `common/src/main/ets/player/`、`common/src/main/ets/persistence/` |
 | 扫描器 | `common/src/main/ets/scan/` |
 | 数据库 | `common/src/main/ets/persistence/rdb/MediaDbManager.ets` |
 | 缩略图 | `common/src/main/ets/thumbnail/ThumbnailManager.ets` |
-| UI组件   | `entry/src/main/ets/components/`、`common/src/main/ets/component/`                          |
+| UI组件   | `product/default/entry/src/main/ets/components/`、`common/src/main/ets/component/`                          |
 
 ### 新特性能力的开发
 
@@ -291,7 +323,7 @@ export struct EmptyStateView {
 
 > **说明**：
 > 
-> 当前工程采用 `entry + feature + common` 多模块结构，产品入口为 `entry`。一般新业务落在已有 feature；若新增独立产品形态 HAP，可在 `build-profile.json5` 中注册对应模块。
+> `default` product 采用 `entry + feature + common` 多模块结构，产品入口为 `product/default/entry`。一般新业务落在已有 feature；若新增独立产品形态 HAP，可在 `build-profile.json5` 的 `app.products` 与 `modules` 中注册对应 product 与模块。
 
 #### 目标业务（示例）
 
@@ -302,18 +334,18 @@ export struct EmptyStateView {
 | 要解决的问题 | 说明 |
 |--------------|----------------|
 | 定时设置要能持久化 | 在 `common` 的 `persistence/rdb` 中扩展表或字段，并经 `MediaDbManager` 暴露；否则重启后设置丢失 |
-| 到点要能停止播放 | 在 `feature/player` 的控制器（如 `AVPlayerController`）中扩展定时停止逻辑，并联动 `PlaybackQueueManager` 与 AVSession 状态 |
-| 新 Feature HAR 时 | 按 MVVM 拆分 View / ViewModel；在 `feature/<module>/oh-package.json5` 声明对 `@ohos/common` 的依赖；在 `feature/<module>/Index.ets` 导出对外 API；并在 `entry/oh-package.json5` 增加依赖声明 |
+| 到点要能停止播放 | 在 `product/default/feature/player` 的控制器（如 `AVPlayerController`）中扩展定时停止逻辑，并联动 `PlaybackQueueManager` 与 AVSession 状态 |
+| 新 Feature HAR 时 | 按 MVVM 拆分 View / ViewModel；在 `product/default/feature/<module>/oh-package.json5` 声明对 `@ohos/common` 的依赖；在 `product/default/feature/<module>/Index.ets` 导出对外 API；并在 `product/default/entry/oh-package.json5` 增加依赖声明 |
 
 开发流程建议：
 
-1. 在特性层落实持久化与播放控制逻辑（`feature/player`、`common/persistence`）。
-2. 若能力足够独立，也可新建 `feature/xxx` HAR，在 `build-profile.json5` 与 `entry/oh-package.json5` 声明依赖。
-3. 在 `entry/src/ohosTest` 中补充对应 UT / DT 用例。
+1. 在特性层落实持久化与播放控制逻辑（`product/default/feature/player`、`common/persistence`）。
+2. 若能力足够独立，也可新建 `product/default/feature/xxx` HAR，在 `build-profile.json5` 与 `product/default/entry/oh-package.json5` 声明依赖。
+3. 在 `product/default/entry/src/ohosTest` 中补充对应 UT / DT 用例。
 
 **步骤2：配置 / 确认 Ability 入口（让系统能「找得到」本能力）**
 
-业务逻辑若在 HAR 内，**外部仍只会拉起 `entry` 里声明的 Ability**。因此要核对 `entry/src/main/module.json5` 两个关键点：
+业务逻辑若在 HAR 内，**外部仍只会拉起 `product/default/entry` 里声明的 Ability**。因此要核对 `product/default/entry/src/main/module.json5` 两个关键点：
 
 1. **Ability 是否覆盖**：现有 `MainAbility` 是否覆盖新场景；若需新的 Ability / skills / Want 过滤器，在此声明，否则外部 Want **无法拉起**。
 2. **权限是否足够**：新能力可能需要额外权限。
@@ -336,15 +368,15 @@ export struct EmptyStateView {
 
 | UI | 位置 | 用途 |
 |----|------|------|
-| 播放页新增「睡眠定时」入口 | `feature/player/src/main/ets/pages/AudioPage.ets` / `VideoPlayPage.ets` | 弹出定时选项 |
-| 定时选项半模态 | `entry/src/main/ets/pages/nav/` 新增 NavDestination | 选择时长并写入步骤1 的持久化 |
-| 播放队列面板状态同步 | `feature/player/src/main/ets/datasource/` | 展示剩余时长 |
+| 播放页新增「睡眠定时」入口 | `product/default/feature/player/src/main/ets/pages/AudioPage.ets` / `VideoPlayPage.ets` | 弹出定时选项 |
+| 定时选项半模态 | `product/default/entry/src/main/ets/pages/nav/` 新增 NavDestination | 选择时长并写入步骤1 的持久化 |
+| 播放队列面板状态同步 | `product/default/feature/player/src/main/ets/datasource/` | 展示剩余时长 |
 
 新增独立页面时：
 
-1. 在 `entry/src/main/ets/pages/nav/` 下新增 NavDestination 包装页，业务 UI 放在对应 Feature；
-2. 在 `entry/src/main/ets/navigation/AppNavPageMap.ets` 中注册路由；
-3. 在 `entry/src/main/ets/constants/AppNavRoutes.ets` 中增加路由名称常量；
+1. 在 `product/default/entry/src/main/ets/pages/nav/` 下新增 NavDestination 包装页，业务 UI 放在对应 Feature；
+2. 在 `product/default/entry/src/main/ets/navigation/AppNavPageMap.ets` 中注册路由；
+3. 在 `product/default/entry/src/main/ets/constants/AppNavRoutes.ets` 中增加路由名称常量；
 4. 通过 `NavRouterHelper` 统一导航跳转。
 
 ## 目录
@@ -353,49 +385,56 @@ applications_players
 ├─AppScope                              # 应用级配置与多语言资源
 │  ├─app.json5                          # bundleName、版本号等
 │  └─resources/                         # 全局字符串 / 图标等资源
-├─entry                                 # 产品层，承载应用入口、主页面与页面导航
-│  └─src/main/ets/
-│     ├─abilities/                      # Ability 入口与 UIAbility 生命周期管理
-│     ├─pages/                          # 首页、默认索引页、歌单页等主页面
-│     ├─pages/nav/                      # NavDestination 子页面，包括音频/视频/搜索/设置等
-│     ├─navigation/                     # NavPathStack 路由表与页面注册
-│     ├─components/                     # 首页组件，包括顶栏、分类 Tab、浮动 Tab 栏等
-│     ├─viewmodel/                      # 页面级业务编排，包括首页与歌单的 ViewModel
-│     ├─constants/                      # 路由名称、视图尺寸等常量
-│     └─utils/                          # 外部 Want 解析（文件管理器「打开方式」）、统一导航跳转、歌单封面解析
-├─feature                               # 特性层
-│  ├─media/                             # 媒体列表浏览
-│  │  └─src/main/ets/
-│  │     ├─components/                  # 列表与宫格视图组件
-│  │     ├─manager/                     # 媒体列表业务编排与状态管理
-│  │     ├─constants/                   # 布局模式、排序规则、UI 尺寸等常量
-│  │     └─datasource/                  # 媒体列表 LazyForEach 数据源适配
-│  ├─player/                            # 音视频播放
-│  │  └─src/main/ets/
-│  │     ├─pages/                       # 音频播放页、视频播放页
-│  │     ├─component/                   # 视频播放器等播放器组件
-│  │     ├─controller/                  # 播放控制，包括音频/视频/通用播放控制器
-│  │     ├─session/                     # AVSession 媒体会话与后台播放管理
-│  │     ├─viewmodel/                   # 视频播放与画中画业务编排
-│  │     ├─view/                        # 播放页应用栏：标题栏（返回+标题+操作按钮）与工具按钮
-│  │     ├─datasource/                  # 播放队列半模态 LazyForEach 数据源，支持拖拽排序与当前曲目高亮
-│  │     ├─utils/                       # 窗口模式检测（分屏/浮窗/PC）、视频宽高比与画中画尺寸计算、媒体标题解析
-│  │     └─constants/                   # 播放控制、画中画、UI 尺寸等常量
-│  ├─playlist/                          # 歌单管理
-│  │  └─src/main/ets/
-│  │     ├─components/                  # 歌单列表、详情、编辑等组件
-│  │     ├─datasource/                  # 歌单卡片与曲目 LazyForEach 数据源，支持拖拽排序
-│  │     ├─model/                       # 歌单卡片数据模型（id、名称、曲目数、封面 URI）
-│  │     ├─constants/                   # 歌单 UI 常量，包括卡片样式、网格布局、名称输入弹窗等
-│  │     └─utils/                       # 歌单名称输入校验（过滤非法字符、限制长度）
-│  └─search/                            # 搜索
-│     └─src/main/ets/
-│        ├─components/                  # 搜索浮层、搜索结果项等组件
-│        ├─viewmodel/                   # 搜索业务编排
-│        ├─manager/                     # 搜索索引协调器：从媒体缓存构建倒排索引，按类型检索（音频/视频）
-│        ├─utils/                       # 搜索历史与快捷搜索词持久化（基于 Preferences）
-│        └─constants/                   # 搜索 UI、偏好等常量
-├─common                                # 公共能力层
+├─product                               # 多 product 源码目录
+│  ├─default                            # default product：手机、平板
+│  │  ├─entry                           # 产品层，模块名 phone，承载应用入口、主页面与页面导航
+│  │  │  └─src/main/ets/
+│  │  │     ├─abilities/                # Ability 入口与 UIAbility 生命周期管理
+│  │  │     ├─pages/                    # 首页、默认索引页、歌单页等主页面
+│  │  │     ├─pages/nav/                # NavDestination 子页面，包括音频/视频/搜索/设置等
+│  │  │     ├─navigation/               # NavPathStack 路由表与页面注册
+│  │  │     ├─components/               # 首页组件，包括顶栏、分类 Tab、浮动 Tab 栏等
+│  │  │     ├─viewmodel/                # 页面级业务编排，包括首页与歌单的 ViewModel
+│  │  │     ├─constants/                # 路由名称、视图尺寸等常量
+│  │  │     └─utils/                    # 外部 Want 解析（文件管理器「打开方式」）、统一导航跳转、歌单封面解析
+│  │  └─feature                         # 特性层
+│  │     ├─media/                       # 媒体列表浏览
+│  │     │  └─src/main/ets/
+│  │     │     ├─components/            # 列表与宫格视图组件
+│  │     │     ├─manager/               # 媒体列表业务编排与状态管理
+│  │     │     ├─constants/             # 布局模式、排序规则、UI 尺寸等常量
+│  │     │     └─datasource/            # 媒体列表 LazyForEach 数据源适配
+│  │     ├─player/                      # 音视频播放
+│  │     │  └─src/main/ets/
+│  │     │     ├─pages/                 # 音频播放页、视频播放页
+│  │     │     ├─component/             # 视频播放器等播放器组件
+│  │     │     ├─controller/            # 播放控制，包括音频/视频/通用播放控制器
+│  │     │     ├─session/               # AVSession 媒体会话与后台播放管理
+│  │     │     ├─viewmodel/             # 视频播放与画中画业务编排
+│  │     │     ├─view/                  # 播放页应用栏：标题栏（返回+标题+操作按钮）与工具按钮
+│  │     │     ├─datasource/            # 播放队列半模态 LazyForEach 数据源，支持拖拽排序与当前曲目高亮
+│  │     │     ├─utils/                 # 窗口模式检测（分屏/浮窗/PC）、视频宽高比与画中画尺寸计算、媒体标题解析
+│  │     │     └─constants/             # 播放控制、画中画、UI 尺寸等常量
+│  │     ├─playlist/                    # 歌单管理
+│  │     │  └─src/main/ets/
+│  │     │     ├─components/            # 歌单列表、详情、编辑等组件
+│  │     │     ├─datasource/            # 歌单卡片与曲目 LazyForEach 数据源，支持拖拽排序
+│  │     │     ├─model/                 # 歌单卡片数据模型（id、名称、曲目数、封面 URI）
+│  │     │     ├─constants/             # 歌单 UI 常量，包括卡片样式、网格布局、名称输入弹窗等
+│  │     │     └─utils/                 # 歌单名称输入校验（过滤非法字符、限制长度）
+│  │     └─search/                      # 搜索
+│  │        └─src/main/ets/
+│  │           ├─components/            # 搜索浮层、搜索结果项等组件
+│  │           ├─viewmodel/             # 搜索业务编排
+│  │           ├─manager/               # 搜索索引协调器：从媒体缓存构建倒排索引，按类型检索（音频/视频）
+│  │           ├─utils/                 # 搜索历史与快捷搜索词持久化（基于 Preferences）
+│  │           └─constants/             # 搜索 UI、偏好等常量
+│  └─pc                                 # pc product：2in1，说明见 docs/README_pc.md
+│     ├─entry                           # 产品层，模块名 pc
+│     │  └─src/main/ets/                # 入口、页面、组件、ViewModel
+│     └─common                          # 公共层，模块名 pc_common（HAR）
+│        └─src/main/ets/default/        # 播放、文件、数据库、弹框、工具
+├─common                                # default product 的公共能力层，模块名 common
 │  └─src/main/ets/
 │     ├─bridge/                         # 依赖注入桥接接口，供特性层访问媒体列表数据
 │     ├─cache/                          # 媒体列表内存缓存（5分钟TTL，按媒体类型分区），避免重复扫描
@@ -417,8 +456,11 @@ applications_players
 ├─hvigor                                # 构建工具配置
 ├─signature                             # 签名证书与 profile
 ├─bundle.json                           # 部件描述：组件名、源码路径、系统类型与构建入口
-├─docs/figures/                         # 架构/构建文档图片
-├─build-profile.json5                   # 工程级配置
+├─docs                                  # 文档
+│  ├─figures/                           # 架构/构建文档图片
+│  ├─README_pc.md                       # pc product 说明文档
+│  └─README_pc_en.md                    # pc product 说明文档（英文）
+├─build-profile.json5                   # 工程级配置：products、signingConfigs、modules
 ├─oh-package.json5
 ├─README.md                             # 中文说明文档
 └─README_en.md                          # 英文说明文档
@@ -427,9 +469,9 @@ applications_players
 ## 约束
 - **语言版本**：ArkTS
 - **运行形态**：系统预置应用（`com.ohos.players`），依赖媒体播放、文件访问等系统能力
-- **设备类型**：手机、平板（见 `entry/src/main/module.json5`）
+- **设备类型**：`default` 为手机、平板（见 `product/default/entry/src/main/module.json5`）；`pc` 为 2in1（见 `product/pc/entry/src/main/module.json5`）
 - **形态适配**：横竖屏、PiP、分屏等会改变页面布局，修改 UI 时需覆盖多形态验证
-- **权限**：播放器所需的主要权限如下（见 `entry/src/main/module.json5`）
+- **权限**：播放器所需的主要权限如下（见 `product/default/entry/src/main/module.json5`）；`pc` product 的权限见 [docs/README_pc.md](docs/README_pc.md)
 
   | 权限 | 授权方式 | 使用场景 |
   |------|---------|------|

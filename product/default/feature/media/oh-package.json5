@@ -4,6 +4,6 @@
   "description": "Media list browsing feature module",
   "main": "./src/main/ets/Index.ets",
   "dependencies": {
-    "@ohos/common": "file:../../common"
+    "@ohos/common": "file:../../../../common"
   }
 }

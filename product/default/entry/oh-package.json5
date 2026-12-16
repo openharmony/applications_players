@@ -6,7 +6,7 @@
   "author": "",
   "license": "Apache-2.0",
   "dependencies": {
-    "@ohos/common": "file:../common",
+    "@ohos/common": "file:../../../common",
     "@ohos/player": "file:../feature/player",
     "@ohos/search": "file:../feature/search",
     "@ohos/media": "file:../feature/media",

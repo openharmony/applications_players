@@ -12,6 +12,14 @@
         "targetSdkVersion": 23,
         //指定为OpenHarmony
         "runtimeOS": "OpenHarmony"
+      },
+      {
+        "name": "pc",
+        "signingConfig": "default",
+        "compileSdkVersion": 23,
+        "compatibleSdkVersion": 23,
+        "targetSdkVersion": 23,
+        "runtimeOS": "OpenHarmony"
       }
     ],
     "signingConfigs": [
@@ -19,9 +27,9 @@
         "name": "default",
         "material": {
           "storeFile": "signature/OpenHarmony.p12",
-          "storePassword": "00000016C3411F04F7FC6C030BBEE7FD9E8D377142E5291324AD70FB216FA1936E07E70F1D0A",
+          "storePassword": "00000016536f5f8ba3a11ee92f10d2ae09f0456b2ae6fbbb05ce94ee2288c967034429aabba1",
           "keyAlias": "OpenHarmony Application Release",
-          "keyPassword": "000000165881BDA69F950FF445432700581C003BADD70533173C9367C84E66054ABA0E17C86D",
+          "keyPassword": "00000016aabf1e87f88c8fdbcf56f70a45f8136dc3d29c5408ac7fab8214da3e8e50bb5a23ba",
           "signAlg": "SHA256withECDSA",
           "profile": "signature/players.p7b",
           "certpath": "signature/OpenHarmony.cer"
@@ -32,7 +40,7 @@
   "modules": [
     {
       "name": "phone",
-      "srcPath": "./entry",
+      "srcPath": "./product/default/entry",
       "targets": [
         {
           "name": "default",
@@ -56,7 +64,7 @@
     },
     {
       "name": "player",
-      "srcPath": "./feature/player",
+      "srcPath": "./product/default/feature/player",
       "targets": [
         {
           "name": "default",
@@ -68,7 +76,7 @@
     },
     {
       "name": "search",
-      "srcPath": "./feature/search",
+      "srcPath": "./product/default/feature/search",
       "targets": [
         {
           "name": "default",
@@ -80,7 +88,7 @@
     },
     {
       "name": "media",
-      "srcPath": "./feature/media",
+      "srcPath": "./product/default/feature/media",
       "targets": [
         {
           "name": "default",
@@ -92,12 +100,36 @@
     },
     {
       "name": "playlist",
-      "srcPath": "./feature/playlist",
+      "srcPath": "./product/default/feature/playlist",
       "targets": [
         {
           "name": "default",
           "applyToProducts": [
             "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pc",
+      "srcPath": "./product/pc/entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "pc"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pc_common",
+      "srcPath": "./product/pc/common",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "pc"
           ]
         }
       ]

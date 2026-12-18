@@ -15,12 +15,12 @@
 
 export class StyleConstants {
   // 百分百
-  static readonly PERCENTAGE_100 = '100%'
-  static readonly PERCENTAGE_50 = '50%'
-  static readonly PERCENTAGE_35 = '35%'
-  static readonly PERCENTAGE_30 = '30%'
-  static readonly MEDIAPLAYER_VOLUME_MIN = 0
-  static readonly MEDIAPLAYER_VOLUME_MAX = 100
+  public static readonly PERCENTAGE_100 = '100%'
+  public static readonly PERCENTAGE_50 = '50%'
+  public static readonly PERCENTAGE_35 = '35%'
+  public static readonly PERCENTAGE_30 = '30%'
+  public static readonly MEDIAPLAYER_VOLUME_MIN = 0
+  public static readonly MEDIAPLAYER_VOLUME_MAX = 100
 }
 
 export enum SelectState {

@@ -78,6 +78,7 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
   private scanAudioFiles(): Promise<MediaFile[]> {
     return new Promise<MediaFile[]>(async (resolve, reject) => {
       let fileList: MediaFile[] = []
+      let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
       try {
         if (!this.userFileManager) {
           Log.showError(TAG, 'scanAudioFiles | userFileManager is undefined')
@@ -92,19 +93,19 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
           predicates: predicates
         }
         // 根据名称搜索  时间排序
-        let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> =
-          await this.userFileManager.getAudioAssets(fetchPhotoOption);
-        let asset: userFileManager.FileAsset[] = await fetchResult.getAllObject();
+        const audioResult = await this.userFileManager.getAudioAssets(fetchPhotoOption);
+        fetchResult = audioResult;
+        let asset: userFileManager.FileAsset[] = await audioResult.getAllObject();
         for (let i = 0; i < asset.length; i++) {
           let type = FileUtils.getFileType(asset[i].displayName)
           Log.showInfo(TAG, 'type: ' + type + ' uri: ' + asset[i].uri)
           if (type != FileType.INVALID) {
             let mediaFile: MediaFile = new MediaFile({
-              file_path: asset[i].uri,
-              file_name: asset[i].displayName,
-              file_size: asset[i].get('size') as number,
-              file_type: type,
-              source_type: FileSourceType.MEDIA_LIBRARY,
+              filePath: asset[i].uri,
+              fileName: asset[i].displayName,
+              fileSize: asset[i].get('size') as number,
+              fileType: type,
+              sourceType: FileSourceType.MEDIA_LIBRARY,
             })
             fileList.push(mediaFile)
           }
@@ -114,6 +115,8 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
       } catch (e) {
         Log.showError(TAG, 'scanAudioFiles failed: ' + JSON.stringify(e));
         reject(e)
+      } finally {
+        fetchResult?.close()
       }
     })
   }
@@ -121,6 +124,7 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
   private scanVideoFiles(): Promise<MediaFile[]> {
     return new Promise<MediaFile[]>(async (resolve, reject) => {
       let fileList: MediaFile[] = []
+      let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
       try {
         if (!this.userFileManager) {
           Log.showError(TAG, 'scanVideoFiles | userFileManager is undefined')
@@ -141,18 +145,18 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
         predicates.equalTo('media_type', userFileManager.FileType.VIDEO).and()
           .in('media_suffix', VIDEO_EXTENSIONS_ALL)
         // 根据名称搜索  时间排序
-        let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> =
-          await this.userFileManager.getPhotoAssets(fetchPhotoOption);
-        let asset: userFileManager.FileAsset[] = await fetchResult.getAllObject();
+        const videoResult = await this.userFileManager.getPhotoAssets(fetchPhotoOption);
+        fetchResult = videoResult;
+        let asset: userFileManager.FileAsset[] = await videoResult.getAllObject();
         for (let i = 0; i < asset.length; i++) {
           Log.showInfo(TAG,
             'scanVideoFiles： uri ' + JSON.stringify(asset[i].uri) + ' fileType: ' + JSON.stringify(asset[i].fileType))
           let mediaFile: MediaFile = new MediaFile({
-            file_path: asset[i].uri,
-            file_name: asset[i].displayName,
-            file_size: asset[i].get('size') as number,
-            file_type: asset[i].fileType,
-            source_type: FileSourceType.MEDIA_LIBRARY,
+            filePath: asset[i].uri,
+            fileName: asset[i].displayName,
+            fileSize: asset[i].get('size') as number,
+            fileType: asset[i].fileType,
+            sourceType: FileSourceType.MEDIA_LIBRARY,
           })
           fileList.push(mediaFile)
         }
@@ -161,6 +165,8 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
       } catch (e) {
         Log.showError(TAG, 'scanVideoFiles failed: ' + JSON.stringify(e));
         reject(e)
+      } finally {
+        fetchResult?.close()
       }
     })
   }
@@ -197,6 +203,7 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
    * */
   getMediaFileInfo(uri: string): Promise<MediaFile> {
     return new Promise<MediaFile>(async (resolve, reject) => {
+      let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
       try {
         if (!this.userFileManager) {
           Log.showError(TAG, 'getVideoFileInfo | userFileManager is undefined')
@@ -215,7 +222,6 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
         const ext = uri.substring(uri.lastIndexOf('.') + 1).toLowerCase();
         const isVideo = VIDEO_EXTENSIONS.includes(ext);
         const isAudio = AUDIO_EXTENSIONS.includes(ext);
-        let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
         if (isVideo) {
           fetchResult = await this.userFileManager.getPhotoAssets(fetchPhotoOption);
         }
@@ -225,11 +231,11 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
         if (fetchResult) {
           let asset: userFileManager.FileAsset = await fetchResult.getFirstObject();
           let mediaFile: MediaFile = new MediaFile({
-            file_path: asset.uri,
-            file_name: asset.displayName,
-            file_size: asset.get('size') as number,
-            file_type: asset.fileType,
-            source_type: FileSourceType.MEDIA_LIBRARY,
+            filePath: asset.uri,
+            fileName: asset.displayName,
+            fileSize: asset.get('size') as number,
+            fileType: asset.fileType,
+            sourceType: FileSourceType.MEDIA_LIBRARY,
           })
           resolve(mediaFile)
         }
@@ -237,12 +243,15 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
       } catch (e) {
         Log.showError(TAG, 'getVideoFileInfo failed: ' + JSON.stringify(e));
         reject(e)
+      } finally {
+        fetchResult?.close()
       }
     })
   }
 
   isFileAccess(uri: string) {
     return new Promise<boolean>(async (resolve, reject) => {
+      let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
       try {
         if (!this.userFileManager) {
           Log.showError(TAG, 'getVideoFileInfo | userFileManager is undefined')
@@ -261,7 +270,6 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
         const ext = uri.substring(uri.lastIndexOf('.') + 1).toLowerCase();
         const isVideo = VIDEO_EXTENSIONS.includes(ext);
         const isAudio = AUDIO_EXTENSIONS.includes(ext);
-        let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
         if (isVideo) {
           fetchResult = await this.userFileManager.getPhotoAssets(fetchPhotoOption);
         }
@@ -276,6 +284,8 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
       } catch (e) {
         Log.showError(TAG, 'getVideoFileInfo failed: ' + JSON.stringify(e));
         reject(e)
+      } finally {
+        fetchResult?.close()
       }
     })
   }
@@ -290,6 +300,7 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
       Log.showInfo(TAG, 'getMediaFiles | uris is empty')
       return []
     }
+    let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> | null = null
     try {
       let predicates: dataSharePredicates.DataSharePredicates =
         new dataSharePredicates.DataSharePredicates()
@@ -308,23 +319,23 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
       }
       predicates.endWrap()
       Log.showInfo(TAG, `getMediaFiles | fetchColumns=${JSON.stringify(FETCH_OPTIONS_COMMON_COLUMNS)}`)
-      let fetchResult: userFileManager.FetchResult<userFileManager.FileAsset> =
-        await this.userFileManager.getPhotoAssets(fetchPhotoOption)
-      if (!fetchResult) {
+      const result = await this.userFileManager.getPhotoAssets(fetchPhotoOption)
+      fetchResult = result
+      if (!result) {
         Log.showError(TAG, 'getMediaFiles | fetchResult is null')
         return []
       }
       const mediaFiles: MediaFile[] = []
-      let asset: userFileManager.FileAsset[] = await fetchResult.getAllObject();
+      let asset: userFileManager.FileAsset[] = await result.getAllObject();
       for (let i = 0; i < asset.length; i++) {
         Log.showInfo(TAG,
           'scanVideoFiles： uri ' + JSON.stringify(asset[i].uri) + ' fileType: ' + JSON.stringify(asset[i].fileType))
         let mediaFile: MediaFile = new MediaFile({
-          file_path: asset[i].uri,
-          file_name: asset[i].displayName,
-          file_size: asset[i].get('size') as number,
-          file_type: asset[i].fileType,
-          source_type: FileSourceType.MEDIA_LIBRARY,
+          filePath: asset[i].uri,
+          fileName: asset[i].displayName,
+          fileSize: asset[i].get('size') as number,
+          fileType: asset[i].fileType,
+          sourceType: FileSourceType.MEDIA_LIBRARY,
         })
         mediaFiles.push(mediaFile)
       }
@@ -332,6 +343,8 @@ export class UserFileManagerServices implements IBaseFile, IMediaFileManager {
     } catch (e) {
       Log.showError(TAG, `getMediaFiles failed: ${JSON.stringify(e)}`)
       return []
+    } finally {
+      fetchResult?.close()
     }
   }
 

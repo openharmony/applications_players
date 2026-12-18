@@ -58,7 +58,7 @@ export class MediaFileService {
       if (result > 0) {
         Log.showDebug(TAG, `Successfully imported ${result} media files`);
         validFiles.forEach(file => {
-          this.mediaFileMap.set(file.file_path, file);
+          this.mediaFileMap.set(file.filePath, file);
         });
       } else {
         Log.showError(TAG, 'Failed to import media files');
@@ -80,7 +80,7 @@ export class MediaFileService {
     try {
       const file = await MediaFileDao.getMediaFileById(fileId);
       if (file) {
-        this.mediaFileMap.set(file.file_path, file);
+        this.mediaFileMap.set(file.filePath, file);
       }
       return file;
     } catch (error) {
@@ -97,7 +97,7 @@ export class MediaFileService {
     try {
       const files = await MediaFileDao.getAllMediaFiles();
       for (let file of files) {
-        this.mediaFileMap.set(file.file_path, file);
+        this.mediaFileMap.set(file.filePath, file);
       }
       return files;
     } catch (error) {
@@ -119,7 +119,7 @@ export class MediaFileService {
         Log.showWarn(TAG, `Media file ${mediaItem.uri} does not exist`);
         return 0;
       }
-      const result = await MediaFileDao.deleteMediaFile(file.file_path);
+      const result = await MediaFileDao.deleteMediaFile(file.filePath);
       if (result > 0) {
         this.mediaFileMap.remove(mediaItem.uri);
       }
@@ -164,7 +164,7 @@ export class MediaFileService {
     try {
       let file: MediaFile | undefined = this.mediaFileMap.get(filePath);
       if (file) {
-        Log.showDebug(TAG, `Found media file: ${file.file_path}`);
+        Log.showDebug(TAG, `Found media file: ${file.filePath}`);
         return file;
       }
       file = await MediaFileDao.getMediaFileByPath(filePath);
@@ -192,7 +192,7 @@ export class MediaFileService {
 
       for (let i = 0; i < allFiles.length; i++) {
         const file = allFiles[i];
-        if (file && file.file_type === fileType) {
+        if (file && file.fileType === fileType) {
           filtered.push(file);
           count++;
         }
@@ -213,7 +213,7 @@ export class MediaFileService {
   private filterNewMediaFiles(mediaItems: MediaFile[]): collections.Array<MediaFile> {
     const mediaFiles = new collections.Array<MediaFile>();
     for (const file of mediaItems) {
-      if (file && file.file_path.length > 0 && !this.mediaFileMap.hasKey(file.file_path)) {
+      if (file && file.filePath.length > 0 && !this.mediaFileMap.hasKey(file.filePath)) {
         mediaFiles.push(file);
       }
     }

@@ -58,7 +58,7 @@ export class PlayListFileService {
       if (result > 0) {
         Log.showDebug(TAG, `Successfully imported ${result} media files`);
         validFiles.forEach(file => {
-          this.playListFileMap.set(file.file_path, file);
+          this.playListFileMap.set(file.filePath, file);
         });
       } else {
         Log.showError(TAG, 'Failed to import media files');
@@ -91,7 +91,7 @@ export class PlayListFileService {
       if (result > 0) {
         Log.showDebug(TAG, `Successfully updated ${result} media files`);
         validFiles.forEach(file => {
-          this.playListFileMap.set(file.file_path, file);
+          this.playListFileMap.set(file.filePath, file);
         });
       } else {
         Log.showError(TAG, 'Failed to update media files');
@@ -112,7 +112,7 @@ export class PlayListFileService {
     try {
       const files = await PlayListFileDao.getAllPlayListFiles();
       for (let file of files) {
-        this.playListFileMap.set(file.file_path, file);
+        this.playListFileMap.set(file.filePath, file);
       }
       return files;
     } catch (error) {
@@ -134,7 +134,7 @@ export class PlayListFileService {
         Log.showWarn(TAG, `Media file ${mediaItem.uri} does not exist`);
         return 0;
       }
-      const result = await PlayListFileDao.deleteFile(file.file_path);
+      const result = await PlayListFileDao.deleteFile(file.filePath);
       if (result > 0) {
         this.playListFileMap.remove(mediaItem.uri);
       }
@@ -203,7 +203,7 @@ export class PlayListFileService {
   private filterNewPlayListFiles(mediaItems: PlayListFile[]): collections.Array<PlayListFile> {
     const playListFiles = new collections.Array<PlayListFile>();
     for (const file of mediaItems) {
-      if (file && file.file_path.length > 0 && !this.playListFileMap.hasKey(file.file_path)) {
+      if (file && file.filePath.length > 0 && !this.playListFileMap.hasKey(file.filePath)) {
         playListFiles.push(file);
       }
     }
@@ -219,9 +219,9 @@ export class PlayListFileService {
   private filterUpdatePlayListFiles(mediaItems: PlayListFile[]): collections.Array<PlayListFile> {
     const playListFiles = new collections.Array<PlayListFile>();
     for (const file of mediaItems) {
-      if (file && file.file_path.length > 0) {
-        const existingFile = this.playListFileMap.get(file.file_path);
-        if (existingFile && existingFile.sort_order !== file.sort_order) {
+      if (file && file.filePath.length > 0) {
+        const existingFile = this.playListFileMap.get(file.filePath);
+        if (existingFile && existingFile.sortOrder !== file.sortOrder) {
           playListFiles.push(file);
         }
       }

@@ -35,6 +35,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 
 const TAG = 'PlayerVM'
 const FULLSCREEN_AUTO_HIDE_DELAY_MS = 500
+const PAUSED_WAIT_TIMEOUT_MS = 1000
 
 @ObservedV2
 export class PlayerVM {
@@ -360,7 +361,21 @@ export class PlayerVM {
 
   private waitPaused(): Promise<void> {
     return new Promise((resolve) => {
-      this.pausedResolver = resolve
+      let timer: number = -1
+      const resolver = () => {
+        if (timer !== -1) {
+          clearTimeout(timer)
+        }
+        resolve()
+      }
+      this.pausedResolver = resolver
+      timer = setTimeout(() => {
+        // 超时仍未收到 paused，不能让拖动队列一直挂起。
+        if (this.pausedResolver === resolver) {
+          this.pausedResolver = null
+        }
+        resolve()
+      }, PAUSED_WAIT_TIMEOUT_MS)
     })
   }
 

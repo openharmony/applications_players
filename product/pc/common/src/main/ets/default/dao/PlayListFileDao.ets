@@ -14,11 +14,10 @@
 */
 
 import { collections } from '@kit.ArkTS';
-import { Log } from '../utils/Log';
 import { PLAY_LIST_FILES_COLUMNS, PLAY_LIST_FILES_TABLE } from '../config/DatabaseConfig';
 import { relationalStore, ValuesBucket } from '@kit.ArkData';
 import { DatabaseHelper } from './DatabaseHelper';
-import { databaseErrorMessage, TAG_PLAY_LIST_FILE_DAO as TAG } from '../constants/DatabaseConstans';
+import { databaseErrorMessage } from '../constants/DatabaseConstans';
 import { PlayListFile } from '../bean/PlayListFile';
 
 /**
@@ -33,7 +32,19 @@ export async function insertPlayListFiles(files: collections.Array<PlayListFile>
     throw new Error(databaseErrorMessage.DATABASE_NOT_INITIALIZED);
   }
 
-  return await rdbStore.batchInsert(PLAY_LIST_FILES_TABLE, files as Object as ValuesBucket[]);
+  const buckets: ValuesBucket[] = [];
+  for (const file of files) {
+    const bucket: ValuesBucket = {} as ValuesBucket;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_PATH] = file.filePath;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_NAME] = file.fileName;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_SIZE] = file.fileSize;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_TYPE] = file.fileType;
+    bucket[PLAY_LIST_FILES_COLUMNS.SOURCE_TYPE] = file.sourceType;
+    bucket[PLAY_LIST_FILES_COLUMNS.SORT_ORDER] = file.sortOrder;
+    buckets.push(bucket);
+  }
+
+  return await rdbStore.batchInsert(PLAY_LIST_FILES_TABLE, buckets);
 }
 
 /**
@@ -50,9 +61,17 @@ export async function updatePlayListFiles(files: collections.Array<PlayListFile>
   let updateCount = 0;
   for (const file of files) {
     const updatePredicates = new relationalStore.RdbPredicates(PLAY_LIST_FILES_TABLE);
-    updatePredicates.equalTo(PLAY_LIST_FILES_COLUMNS.FILE_PATH, file.file_path);
+    updatePredicates.equalTo(PLAY_LIST_FILES_COLUMNS.FILE_PATH, file.filePath);
 
-    await rdbStore.update(file as Object as ValuesBucket, updatePredicates);
+    const bucket: ValuesBucket = {} as ValuesBucket;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_PATH] = file.filePath;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_NAME] = file.fileName;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_SIZE] = file.fileSize;
+    bucket[PLAY_LIST_FILES_COLUMNS.FILE_TYPE] = file.fileType;
+    bucket[PLAY_LIST_FILES_COLUMNS.SOURCE_TYPE] = file.sourceType;
+    bucket[PLAY_LIST_FILES_COLUMNS.SORT_ORDER] = file.sortOrder;
+
+    await rdbStore.update(bucket, updatePredicates);
     updateCount++;
   }
   return updateCount;
@@ -78,40 +97,6 @@ export async function deleteFile(filePath: string): Promise<number> {
 }
 
 /**
- * 批量删除播放列表文件
- * @param filePaths - 文件路径数组
- * @returns 删除的记录数
- */
-export async function deleteBatch(filePaths: string[]): Promise<number> {
-  const rdbStore = DatabaseHelper.getInstance().getRdbStore();
-  if (!rdbStore) {
-    throw new Error(databaseErrorMessage.DATABASE_NOT_INITIALIZED);
-  }
-
-  try {
-    rdbStore.beginTransaction();
-
-    let deleteCount = 0;
-    for (const path of filePaths) {
-      const predicates = new relationalStore.RdbPredicates(PLAY_LIST_FILES_TABLE);
-      predicates.equalTo(PLAY_LIST_FILES_COLUMNS.FILE_PATH, path);
-
-      const count = await rdbStore.delete(predicates);
-      deleteCount += count;
-    }
-
-    rdbStore.commit();
-    Log.showInfo(TAG, `Batch deleted ${deleteCount} files`);
-
-    return deleteCount;
-  } catch (error) {
-    rdbStore.rollBack();
-    Log.showError(TAG, `Failed to batch delete: ${JSON.stringify(error)}`);
-    return -1;
-  }
-}
-
-/**
  * 获取播放列表所有文件（按排序值排序）
  * @returns 播放列表文件数组
  */
@@ -128,20 +113,22 @@ export async function getAllPlayListFiles(): Promise<collections.Array<PlayListF
 
   const result = new collections.Array<PlayListFile>();
 
-  for (let i = 0; i < resultSet.rowCount; i++) {
-    resultSet.goToRow(i);
-    result.push(new PlayListFile({
-      file_path: resultSet.getString(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_PATH)),
-      file_name: resultSet.getString(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_NAME)),
-      file_size: resultSet.getLong(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_SIZE)),
-      file_type: resultSet.getLong(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_TYPE)),
-      source_type: resultSet.getLong(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.SOURCE_TYPE)),
-      sort_order: resultSet.getDouble(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.SORT_ORDER)),
-    }))
+  try {
+    for (let i = 0; i < resultSet.rowCount; i++) {
+      resultSet.goToRow(i);
+      result.push(new PlayListFile({
+        filePath: resultSet.getString(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_PATH)),
+        fileName: resultSet.getString(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_NAME)),
+        fileSize: resultSet.getLong(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_SIZE)),
+        fileType: resultSet.getLong(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.FILE_TYPE)),
+        sourceType: resultSet.getLong(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.SOURCE_TYPE)),
+        sortOrder: resultSet.getDouble(resultSet.getColumnIndex(PLAY_LIST_FILES_COLUMNS.SORT_ORDER)),
+      }))
+    }
+    return result;
+  } finally {
+    resultSet.close();
   }
-
-  resultSet.close();
-  return result;
 }
 
 /**
@@ -157,10 +144,11 @@ export async function getPlaylistCount(): Promise<number> {
 
   const predicates = new relationalStore.RdbPredicates(PLAY_LIST_FILES_TABLE);
   const resultSet = await rdbStore.query(predicates);
-  const count = resultSet.rowCount;
-  resultSet.close();
-
-  return count;
+  try {
+    return resultSet.rowCount;
+  } finally {
+    resultSet.close();
+  }
 }
 
 /**

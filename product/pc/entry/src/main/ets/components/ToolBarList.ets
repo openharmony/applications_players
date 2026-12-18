@@ -152,6 +152,9 @@ export struct ToolBarList {
   }
 
   aboutToDisappear(): void {
+    // 组件销毁后不能再被单例回调，避免访问已失效的组件状态。
+    this.videoListVM.setSelectUpdateCallback(() => {
+    });
     this.deleteDialogController?.close();
     this.deleteDialogController = undefined;
   }

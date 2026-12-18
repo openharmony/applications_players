@@ -75,7 +75,6 @@ export struct FileList {
       } else {
         Column() {
           Image($r('app.media.empty'))
-            .width($r('app.float.w_93'))
             .width($r('app.float.w_83'))
             .margin({ bottom: $r('app.float.w_8') })
           Text($r('app.string.no_files'))

@@ -23,34 +23,34 @@ export class PlayListFile implements IPlayListFile {
   /**
    * 文件路径
    */
-  public file_path: string;
+  public filePath: string;
   /**
    * 文件名称
    */
-  public file_name: string;
+  public fileName: string;
   /**
    * 文件大小
    */
-  public file_size: number;
+  public fileSize: number;
   /**
    * 文件类型
    */
-  public file_type: number;
+  public fileType: number;
   /**
    * 文件来源
    */
-  public source_type: number;
+  public sourceType: number;
   /**
    * 排序
    */
-  public sort_order: number;
+  public sortOrder: number;
 
   constructor(value: IPlayListFile) {
-    this.file_path = value.file_path;
-    this.file_name = value.file_name;
-    this.file_size = value.file_size;
-    this.file_type = value.file_type;
-    this.source_type = value.source_type;
-    this.sort_order = value.sort_order;
+    this.filePath = value.filePath;
+    this.fileName = value.fileName;
+    this.fileSize = value.fileSize;
+    this.fileType = value.fileType;
+    this.sourceType = value.sourceType;
+    this.sortOrder = value.sortOrder;
   }
 }

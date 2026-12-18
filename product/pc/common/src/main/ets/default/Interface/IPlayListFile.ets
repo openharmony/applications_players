@@ -21,30 +21,30 @@ export interface IPlayListFile {
   /**
    * 文件路径
    */
-  file_path: string;
+  filePath: string;
 
   /**
    * 文件名称
    */
-  file_name: string;
+  fileName: string;
 
   /**
    * 文件大小
    */
-  file_size: number;
+  fileSize: number;
 
   /**
    * 文件类型
    */
-  file_type: number;
+  fileType: number;
 
   /**
    * 文件来源
    */
-  source_type: number;
+  sourceType: number;
 
   /**
    * 排序
    */
-  sort_order: number;
+  sortOrder: number;
 }

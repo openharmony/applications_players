@@ -115,11 +115,11 @@ export class FileAccessServices implements IBaseFile, IFileAccess {
       const fileName = this.getFileNameFromUri(uri);
       const fileType = FileUtils.getFileType(fileName);
       return new MediaFile({
-        file_path: uri,
-        file_name: fileName,
-        file_size: stat.size,
-        file_type: fileType,
-        source_type: FileSourceType.PUBLIC_DIRECTORY,
+        filePath: uri,
+        fileName: fileName,
+        fileSize: stat.size,
+        fileType: fileType,
+        sourceType: FileSourceType.PUBLIC_DIRECTORY,
       });
     } catch (err) {
       let error = err as BusinessError;

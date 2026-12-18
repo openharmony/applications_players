@@ -49,7 +49,14 @@ export async function insertPlaybackStatus(playbackStatus: PlaybackStatus): Prom
   if (!rdbStore) {
     throw new Error(databaseErrorMessage.DATABASE_NOT_INITIALIZED);
   }
-  return await rdbStore.insert(PLAYBACK_STATUS_TABLE, playbackStatus as Object as ValuesBucket);
+  const bucket: ValuesBucket = {} as ValuesBucket;
+  bucket[PLAYBACK_STATUS_COLUMNS.ITEM_URI] = playbackStatus.itemUri;
+  bucket[PLAYBACK_STATUS_COLUMNS.PLAY_POSITION] = playbackStatus.playPosition;
+  bucket[PLAYBACK_STATUS_COLUMNS.LAST_PLAY_TIME] = playbackStatus.lastPlayTime;
+  bucket[PLAYBACK_STATUS_COLUMNS.PLAY_STATE] = playbackStatus.playState;
+
+  return await rdbStore.insert(PLAYBACK_STATUS_TABLE, bucket,
+    relationalStore.ConflictResolution.ON_CONFLICT_REPLACE);
 }
 
 /**
@@ -64,17 +71,22 @@ export async function getPlaybackStatus(): Promise<collections.Array<PlaybackSta
     throw new Error(databaseErrorMessage.DATABASE_NOT_INITIALIZED);
   }
   const predicates = new relationalStore.RdbPredicates(PLAYBACK_STATUS_TABLE);
+  // 取最后一条记录依赖明确的顺序，按最后播放时间排序。
+  predicates.orderByAsc(PLAYBACK_STATUS_COLUMNS.LAST_PLAY_TIME);
   const resultSet = await rdbStore.query(predicates);
   const result = new collections.Array<PlaybackStatus>();
-  for (let i = 0; i < resultSet.rowCount; i++) {
-    resultSet.goToRow(i);
-    result.push(new PlaybackStatus({
-      item_uri: resultSet.getString(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.ITEM_URI)),
-      play_position: resultSet.getLong(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.PLAY_POSITION)),
-      last_play_time: resultSet.getLong(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.LAST_PLAY_TIME)),
-      play_state: resultSet.getLong(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.PLAY_STATE)),
-    }));
+  try {
+    for (let i = 0; i < resultSet.rowCount; i++) {
+      resultSet.goToRow(i);
+      result.push(new PlaybackStatus({
+        itemUri: resultSet.getString(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.ITEM_URI)),
+        playPosition: resultSet.getLong(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.PLAY_POSITION)),
+        lastPlayTime: resultSet.getLong(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.LAST_PLAY_TIME)),
+        playState: resultSet.getLong(resultSet.getColumnIndex(PLAYBACK_STATUS_COLUMNS.PLAY_STATE)),
+      }));
+    }
+    return result;
+  } finally {
+    resultSet.close();
   }
-  resultSet.close();
-  return result;
 }

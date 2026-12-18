@@ -174,12 +174,12 @@ export class VideoListVM {
           for (let res of fileList) {
             try {
               this.playerResList.push(new MediaItem({
-                name: res.file_name,
-                uri: res.file_path,
-                size: res.file_size,
-                type: res.file_type,
-                sourceType: res.source_type
-              }, res.sort_order))
+                name: res.fileName,
+                uri: res.filePath,
+                size: res.fileSize,
+                type: res.fileType,
+                sourceType: res.sourceType
+              }, res.sortOrder))
             } catch (err) {
               Log.showError(TAG, `build MediaItem failed, res=${JSON.stringify(res)}, err=${err}`)
             }
@@ -235,29 +235,29 @@ export class VideoListVM {
     Log.showInfo(TAG, `externalMediaUri not in list, loading file info: ${externalMediaUri}`)
     try {
       const item = await this.fileManager.getFileInfo(externalMediaUri)
-      Log.showInfo(TAG, `getFileInfo success: name=${item.file_name}, size=${item.file_size}`)
+      Log.showInfo(TAG, `getFileInfo success: name=${item.fileName}, size=${item.fileSize}`)
       let lastSort = 1
       if (this.playerResList.length > 0) {
         lastSort = this.playerResList[this.playerResList.length - 1].sort + 1
       }
       const mediaItem = new MediaItem({
-        name: item.file_name,
+        name: item.fileName,
         uri: externalMediaUri,
-        size: item.file_size,
-        type: item.file_type,
-        sourceType: item.source_type
+        size: item.fileSize,
+        type: item.fileType,
+        sourceType: item.sourceType
       }, lastSort * 1.0)
       this.playerResList.push(mediaItem)
       const newIndex = this.playerResList.length - 1
       Log.showInfo(TAG, `push external media success, newIndex=${newIndex}`)
       this.playMediaByIndex(newIndex)
       PlayListFileController.getInstance().addFiles([new PlayListFile({
-        file_path: mediaItem.uri,
-        file_name: mediaItem.name,
-        file_size: mediaItem.size,
-        file_type: mediaItem.type,
-        source_type: mediaItem.sourceType,
-        sort_order: mediaItem.sort
+        filePath: mediaItem.uri,
+        fileName: mediaItem.name,
+        fileSize: mediaItem.size,
+        fileType: mediaItem.type,
+        sourceType: mediaItem.sourceType,
+        sortOrder: mediaItem.sort
       })])
       this.updateSelect()
       return true
@@ -274,11 +274,11 @@ export class VideoListVM {
     if (fileList) {
       for (const res of fileList) {
         mediaItems.push(new MediaItem({
-          name: res.file_name,
-          uri: res.file_path,
-          size: res.file_size,
-          type: res.file_type,
-          sourceType: res.source_type,
+          name: res.fileName,
+          uri: res.filePath,
+          size: res.fileSize,
+          type: res.fileType,
+          sourceType: res.sourceType,
         }));
       }
     }
@@ -298,12 +298,25 @@ export class VideoListVM {
 
   async resumePlaybackMediaRes() {
     const info = await this.mediaPlayerController.getLastPlaybackInfo()
-    this.mediaPlayerController.clearLastPlaybackInfo()
     Log.showInfo(TAG, ` resumePlaybackMediaRes :  ${JSON.stringify(info)}`);
-    const index = this.playerResList.findIndex(item => item.uri == info.item_uri)
-    const playState = fromPlaybackState(info.play_state)
-    if (index != -1) {
-      this.playMediaByUri(index, this.playerResList[index], playState == AVPlayerState.PAUSED, info.play_position)
+    if (!info) {
+      return
+    }
+    const index = this.playerResList.findIndex(item => item.uri == info.itemUri)
+    if (index == -1) {
+      return
+    }
+    // 确认能恢复播放后再清除记录，避免列表尚未就绪时丢失续播信息。
+    this.mediaPlayerController.clearLastPlaybackInfo()
+    const playState = fromPlaybackState(info.playState)
+    this.playMediaByUri(index, this.playerResList[index], playState == AVPlayerState.PAUSED, info.playPosition)
+  }
+
+  // 列表增删或换位后索引会失效，按当前播放的 uri 重新定位。
+  private syncCurrentPlayIndex() {
+    const index = this.playerResList.findIndex(item => item.uri === this.currentPlayUri)
+    if (index >= 0) {
+      this.currentPlayIndex = index
     }
   }
 
@@ -337,8 +350,8 @@ export class VideoListVM {
   }
 
   async updateMediaFiles(scanResult: MediaScanResult): Promise<void> {
-    const audioUris = new Set<string>(scanResult.audioFiles.map(item => item.file_path));
-    const videoUris = new Set<string>(scanResult.videoFiles.map(item => item.file_path));
+    const audioUris = new Set<string>(scanResult.audioFiles.map(item => item.filePath));
+    const videoUris = new Set<string>(scanResult.videoFiles.map(item => item.filePath));
     const staleItems = this.mediaResList.filter((item: MediaItem): boolean => {
       if (!item.uri.startsWith('file://media/')) {
         return false;
@@ -543,6 +556,7 @@ export class VideoListVM {
         }
       }
       this.playerResList = this.playerResList.filter(item => !this.playerSelectedMap.hasKey(item.uri));
+      this.syncCurrentPlayIndex()
 
       this.playerSelectedMap.clear();
       this.updateSelect();
@@ -596,6 +610,7 @@ export class VideoListVM {
     try {
       await PlayListFileController.getInstance().deleteFile(this.playerResList[index]);
       this.playerResList.splice(index, 1)
+      this.syncCurrentPlayIndex()
     } catch (error) {
       Log.showError(TAG, `Failed to delete file ${this.playerResList[index].uri}: ${JSON.stringify(error)}`);
     } finally {
@@ -643,12 +658,12 @@ export class VideoListVM {
         const file = new MediaItem(item, (lastSort + index) * 1.0);
         newItems.push(file);
         newFiles.push(new PlayListFile({
-          file_path: file.uri,
-          file_name: file.name,
-          file_size: file.size,
-          file_type: file.type,
-          source_type: file.sourceType,
-          sort_order: file.sort
+          filePath: file.uri,
+          fileName: file.name,
+          fileSize: file.size,
+          fileType: file.type,
+          sourceType: file.sourceType,
+          sortOrder: file.sort
         }));
         existingUris.add(item.uri);
       }
@@ -789,6 +804,7 @@ export class VideoListVM {
 
     this.playerResList.splice(from, 1);
     this.playerResList.splice(to, 0, currentItem);
+    this.syncCurrentPlayIndex();
 
     this.updatePlayListSort(to, currentItem);
     this.updateMediaResInPlaylist()
@@ -808,12 +824,12 @@ export class VideoListVM {
     if (midSort - targetBeforeSort > EPSILON && targetAfterSort - midSort > EPSILON) {
       currentItem.sort = midSort;
       const updateFiles = [new PlayListFile({
-        file_path: currentItem.uri,
-        file_name: currentItem.name,
-        file_size: currentItem.size,
-        file_type: currentItem.type,
-        source_type: currentItem.sourceType,
-        sort_order: currentItem.sort
+        filePath: currentItem.uri,
+        fileName: currentItem.name,
+        fileSize: currentItem.size,
+        fileType: currentItem.type,
+        sourceType: currentItem.sourceType,
+        sortOrder: currentItem.sort
       })];
       PlayListFileController.getInstance().updateFiles(updateFiles).then(() => {
         this.updateSelect();
@@ -830,12 +846,12 @@ export class VideoListVM {
     for (let i = 0; i < this.playerResList.length; i++) {
       this.playerResList[i].sort = i + 1.0;
       updateFiles.push(new PlayListFile({
-        file_path: this.playerResList[i].uri,
-        file_name: this.playerResList[i].name,
-        file_size: this.playerResList[i].size,
-        file_type: this.playerResList[i].type,
-        source_type: this.playerResList[i].sourceType,
-        sort_order: this.playerResList[i].sort
+        filePath: this.playerResList[i].uri,
+        fileName: this.playerResList[i].name,
+        fileSize: this.playerResList[i].size,
+        fileType: this.playerResList[i].type,
+        sourceType: this.playerResList[i].sourceType,
+        sortOrder: this.playerResList[i].sort
       }));
     }
     PlayListFileController.getInstance().updateFiles(updateFiles).then(() => {
@@ -854,19 +870,19 @@ export class VideoListVM {
     const newFiles: MediaFile[] = [];
 
     for (const file of mediaFiles) {
-      if (!isMediaFileUri(file.file_path)) {
+      if (!isMediaFileUri(file.filePath)) {
         continue
       }
-      if (!existingUris.has(file.file_path)) {
+      if (!existingUris.has(file.filePath)) {
         newFiles.push(file);
         newItems.push(new MediaItem({
-          name: file.file_name,
-          uri: file.file_path,
-          size: file.file_size,
-          type: file.file_type,
-          sourceType: file.source_type
+          name: file.fileName,
+          uri: file.filePath,
+          size: file.fileSize,
+          type: file.fileType,
+          sourceType: file.sourceType
         }));
-        existingUris.add(file.file_path);
+        existingUris.add(file.filePath);
       }
     }
 
@@ -899,28 +915,28 @@ export class VideoListVM {
       lastSort = this.playerResList[this.playerResList.length - 1].sort + 1;
     }
     mediaFiles.forEach((item, index) => {
-      if (!isMediaFileUri(item.file_path)) {
+      if (!isMediaFileUri(item.filePath)) {
         return
       }
-      if (!existingUris.has(item.file_path)) {
+      if (!existingUris.has(item.filePath)) {
         const mediaItem = new MediaItem({
-          name: item.file_name,
-          uri: item.file_path,
-          size: item.file_size,
-          type: item.file_type,
-          sourceType: item.source_type
+          name: item.fileName,
+          uri: item.filePath,
+          size: item.fileSize,
+          type: item.fileType,
+          sourceType: item.sourceType
         }, (lastSort + index) * 1.0)
         this.playerResList.push(mediaItem);
         // 构造数据库存储数据
         newFiles.push(new PlayListFile({
-          file_path: mediaItem.uri,
-          file_name: mediaItem.name,
-          file_size: mediaItem.size,
-          file_type: mediaItem.type,
-          source_type: mediaItem.sourceType,
-          sort_order: mediaItem.sort
+          filePath: mediaItem.uri,
+          fileName: mediaItem.name,
+          fileSize: mediaItem.size,
+          fileType: mediaItem.type,
+          sourceType: mediaItem.sourceType,
+          sortOrder: mediaItem.sort
         }));
-        existingUris.add(item.file_path);
+        existingUris.add(item.filePath);
       }
     })
     PlayListFileController.getInstance().addFiles(newFiles)
@@ -931,11 +947,11 @@ export class VideoListVM {
     if (mediaFiles.length === 0) {
       return
     }
-    const mediaFile = mediaFiles.find((item) => isMediaFileUri(item.file_path))
+    const mediaFile = mediaFiles.find((item) => isMediaFileUri(item.filePath))
     if (!mediaFile) {
       return
     }
-    const index = this.playerResList.findIndex((item) => item.uri === mediaFile.file_path)
+    const index = this.playerResList.findIndex((item) => item.uri === mediaFile.filePath)
     if (index >= 0) {
       this.playMediaByUri(index, this.playerResList[index])
     }

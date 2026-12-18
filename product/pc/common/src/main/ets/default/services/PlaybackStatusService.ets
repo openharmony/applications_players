@@ -45,9 +45,9 @@ export class PlaybackStatusService {
     }
   }
 
-  async getPlaybackStatus(): Promise<PlaybackStatus> {
+  async getPlaybackStatus(): Promise<PlaybackStatus | undefined> {
     const result = await PlaybackStatusDao.getPlaybackStatus()
-    return result[result.length-1]
+    return result.length > 0 ? result[result.length - 1] : undefined
   }
 
   async clearPlaybackStatus(): Promise<boolean> {

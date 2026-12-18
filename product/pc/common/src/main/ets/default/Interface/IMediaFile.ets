@@ -20,30 +20,25 @@ export interface IMediaFile {
   /**
    * 文件路径
    */
-  file_path: string;
+  filePath: string;
 
   /**
    * 文件名称
    */
-  file_name: string;
+  fileName: string;
 
   /**
    * 文件大小
    */
-  file_size: number;
+  fileSize: number;
 
   /**
    * 文件类型
    */
-  file_type: number;
+  fileType: number;
 
   /**
    * 文件来源
    */
-  source_type: number;
-
-  /**
-   * 是否隐藏/不展示
-   */
-  is_hidden?: boolean;
+  sourceType: number;
 }

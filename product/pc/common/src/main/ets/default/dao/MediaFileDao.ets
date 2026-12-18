@@ -33,7 +33,18 @@ export async function insertMediaFile(mediaFileArray: collections.Array<MediaFil
     throw new Error(databaseErrorMessage.DATABASE_NOT_INITIALIZED);
   }
 
-  return await rdbStore.batchInsert(MEDIA_FILES_TABLE, mediaFileArray as Object as ValuesBucket[]);
+  const buckets: ValuesBucket[] = [];
+  for (const mediaFile of mediaFileArray) {
+    const bucket: ValuesBucket = {} as ValuesBucket;
+    bucket[MEDIA_FILES_COLUMNS.FILE_PATH] = mediaFile.filePath;
+    bucket[MEDIA_FILES_COLUMNS.FILE_NAME] = mediaFile.fileName;
+    bucket[MEDIA_FILES_COLUMNS.FILE_SIZE] = mediaFile.fileSize;
+    bucket[MEDIA_FILES_COLUMNS.FILE_TYPE] = mediaFile.fileType;
+    bucket[MEDIA_FILES_COLUMNS.SOURCE_TYPE] = mediaFile.sourceType;
+    buckets.push(bucket);
+  }
+
+  return await rdbStore.batchInsert(MEDIA_FILES_TABLE, buckets);
 }
 
 /**
@@ -52,20 +63,22 @@ export async function getMediaFileById(fileId: number): Promise<MediaFile | unde
   const predicates = new relationalStore.RdbPredicates(MEDIA_FILES_TABLE);
   predicates.equalTo(MEDIA_FILES_COLUMNS.FILE_ID, fileId);
   const resultSet = await rdbStore.query(predicates);
-  if (resultSet.rowCount === 0) {
+  try {
+    if (resultSet.rowCount === 0) {
+      return;
+    }
+    resultSet.goToFirstRow();
+    const mediaFile: MediaFile = new MediaFile({
+      filePath: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_PATH)),
+      fileName: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_NAME)),
+      fileSize: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_SIZE)),
+      fileType: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_TYPE)),
+      sourceType: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.SOURCE_TYPE)),
+    });
+    return mediaFile;
+  } finally {
     resultSet.close();
-    return;
   }
-  resultSet.goToFirstRow();
-  const mediaFile: MediaFile = new MediaFile({
-    file_path: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_PATH)),
-    file_name: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_NAME)),
-    file_size: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_SIZE)),
-    file_type: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_TYPE)),
-    source_type: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.SOURCE_TYPE)),
-  });
-  resultSet.close();
-  return mediaFile;
 }
 
 /**
@@ -84,20 +97,22 @@ export async function getMediaFileByPath(filePath: string): Promise<MediaFile | 
   const predicates = new relationalStore.RdbPredicates(MEDIA_FILES_TABLE);
   predicates.equalTo(MEDIA_FILES_COLUMNS.FILE_PATH, filePath);
   const resultSet = await rdbStore.query(predicates);
-  if (resultSet.rowCount === 0) {
+  try {
+    if (resultSet.rowCount === 0) {
+      return;
+    }
+    resultSet.goToFirstRow();
+    const mediaFile: MediaFile = new MediaFile({
+      filePath: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_PATH)),
+      fileName: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_NAME)),
+      fileSize: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_SIZE)),
+      fileType: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_TYPE)),
+      sourceType: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.SOURCE_TYPE)),
+    });
+    return mediaFile;
+  } finally {
     resultSet.close();
-    return;
   }
-  resultSet.goToFirstRow();
-  const mediaFile: MediaFile = new MediaFile({
-    file_path: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_PATH)),
-    file_name: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_NAME)),
-    file_size: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_SIZE)),
-    file_type: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_TYPE)),
-    source_type: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.SOURCE_TYPE)),
-  });
-  resultSet.close();
-  return mediaFile;
 }
 
 /**
@@ -117,18 +132,21 @@ export async function getAllMediaFiles(): Promise<collections.Array<MediaFile>> 
 
   const result = new collections.Array<MediaFile>();
 
-  for (let i = 0; i < resultSet.rowCount; i++) {
-    resultSet.goToRow(i);
-    result.push(new MediaFile({
-      file_path: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_PATH)),
-      file_name: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_NAME)),
-      file_size: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_SIZE)),
-      file_type: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_TYPE)),
-      source_type: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.SOURCE_TYPE)),
-    }));
+  try {
+    for (let i = 0; i < resultSet.rowCount; i++) {
+      resultSet.goToRow(i);
+      result.push(new MediaFile({
+        filePath: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_PATH)),
+        fileName: resultSet.getString(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_NAME)),
+        fileSize: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_SIZE)),
+        fileType: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.FILE_TYPE)),
+        sourceType: resultSet.getLong(resultSet.getColumnIndex(MEDIA_FILES_COLUMNS.SOURCE_TYPE)),
+      }));
+    }
+    return result;
+  } finally {
+    resultSet.close();
   }
-  resultSet.close();
-  return result;
 }
 
 /**

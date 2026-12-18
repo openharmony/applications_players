@@ -78,6 +78,8 @@ export default class EntryAbility extends UIAbility {
     try {
       MediaPlayerController.getInstance().saveLastPlaybackInfo().then(() => {
         DatabaseHelper.getInstance().close();
+      }).catch((err: Error) => {
+        Log.showInfo(TAG, 'Failed to save playback info. Cause: %{public}s', JSON.stringify(err))
       })
     } catch (err) {
       Log.showInfo(TAG, 'Failed to close database. Cause: %{public}s', JSON.stringify(err))

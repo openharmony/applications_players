@@ -18,7 +18,6 @@ import { DatabaseHelper } from './DatabaseHelper';
 import { databaseErrorMessage, TAG_USER_PREFERENCE_DAO as TAG } from '../constants/DatabaseConstans';
 import { USER_PREFERENCES_COLUMNS, USER_PREFERENCES_TABLE } from '../config/DatabaseConfig';
 import { relationalStore, ValuesBucket } from '@kit.ArkData';
-import { UserPreference } from '../bean/UserPreference';
 
 @Concurrent
 export async function insertUserPreference(key: string, value: string): Promise<number> {
@@ -27,11 +26,10 @@ export async function insertUserPreference(key: string, value: string): Promise<
     throw new Error(databaseErrorMessage.DATABASE_NOT_INITIALIZED);
   }
 
-  const valueBucket = new UserPreference({
-    setting_key: key,
-    setting_value: value,
-    update_time: new Date().getTime()
-  }) as Object as ValuesBucket;
+  const valueBucket: ValuesBucket = {} as ValuesBucket;
+  valueBucket[USER_PREFERENCES_COLUMNS.SETTING_KEY] = key;
+  valueBucket[USER_PREFERENCES_COLUMNS.SETTING_VALUE] = value;
+  valueBucket[USER_PREFERENCES_COLUMNS.UPDATE_TIME] = new Date().getTime();
 
   const count = await rdbStore.insert(USER_PREFERENCES_TABLE, valueBucket);
 
@@ -48,11 +46,10 @@ export async function setUserPreference(key: string, value: string): Promise<num
   const predicates = new relationalStore.RdbPredicates(USER_PREFERENCES_TABLE);
   predicates.equalTo(USER_PREFERENCES_COLUMNS.SETTING_KEY, key);
 
-  const valueBucket = new UserPreference({
-    setting_key: key,
-    setting_value: value,
-    update_time: new Date().getTime()
-  }) as Object as ValuesBucket;
+  const valueBucket: ValuesBucket = {} as ValuesBucket;
+  valueBucket[USER_PREFERENCES_COLUMNS.SETTING_KEY] = key;
+  valueBucket[USER_PREFERENCES_COLUMNS.SETTING_VALUE] = value;
+  valueBucket[USER_PREFERENCES_COLUMNS.UPDATE_TIME] = new Date().getTime();
 
   let count = await rdbStore.update(valueBucket, predicates);
 
@@ -70,14 +67,15 @@ export async function getUserPreference(key: string): Promise<string | undefined
   predicates.equalTo(USER_PREFERENCES_COLUMNS.SETTING_KEY, key);
 
   const resultSet = await rdbStore.query(predicates);
-  if (resultSet.rowCount > 0) {
-    resultSet.goToFirstRow();
-    const value = resultSet.getString(resultSet.getColumnIndex(USER_PREFERENCES_COLUMNS.SETTING_VALUE));
+  try {
+    if (resultSet.rowCount > 0) {
+      resultSet.goToFirstRow();
+      return resultSet.getString(resultSet.getColumnIndex(USER_PREFERENCES_COLUMNS.SETTING_VALUE));
+    }
+    return;
+  } finally {
     resultSet.close();
-    return value;
   }
-  resultSet.close();
-  return;
 }
 
 @Concurrent
@@ -91,12 +89,15 @@ export async function getAllUserPreferences(): Promise<Map<string, string>> {
   const resultSet = await rdbStore.query(predicates);
   const preferences = new Map<string, string>();
 
-  for (let i = 0; i < resultSet.rowCount; i++) {
-    resultSet.goToRow(i);
-    const key = resultSet.getString(resultSet.getColumnIndex(USER_PREFERENCES_COLUMNS.SETTING_KEY));
-    const value = resultSet.getString(resultSet.getColumnIndex(USER_PREFERENCES_COLUMNS.SETTING_VALUE));
-    preferences.set(key, value);
+  try {
+    for (let i = 0; i < resultSet.rowCount; i++) {
+      resultSet.goToRow(i);
+      const key = resultSet.getString(resultSet.getColumnIndex(USER_PREFERENCES_COLUMNS.SETTING_KEY));
+      const value = resultSet.getString(resultSet.getColumnIndex(USER_PREFERENCES_COLUMNS.SETTING_VALUE));
+      preferences.set(key, value);
+    }
+    return preferences;
+  } finally {
+    resultSet.close();
   }
-  resultSet.close();
-  return preferences;
 }

@@ -163,6 +163,10 @@ export class MediaPlayerController {
         case AVSessionEvent.PAUSE:
           this.pausePlay()
           break
+        case AVSessionEvent.STOP:
+          // 系统停止指令按暂停处理，保留播放位置以便继续播放。
+          this.pausePlay()
+          break
         case AVSessionEvent.PLAY_NEXT:
           this.playNextMedia()
           break
@@ -189,6 +193,12 @@ export class MediaPlayerController {
           // 只有目标模式指令按传入值设置，避免额外轮转一次。
           if (param !== undefined) {
             this.setSessionLoopMode(param)
+          }
+          break
+        case AVSessionEvent.SET_SPEED:
+          // 系统指令给出的是实际倍率，需映射到播放器支持的档位。
+          if (param !== undefined) {
+            this.setSessionSpeed(param)
           }
           break
       }
@@ -457,6 +467,31 @@ export class MediaPlayerController {
     }
   }
 
+  private setSessionSpeed(speed: number): void {
+    // 系统下发的倍率不在播放器档位内时，保持原倍速并回写会话状态。
+    switch (speed) {
+      case 0.25:
+        this.setPlaybackRate(PlaySpeed.SPEED_0_25_X)
+        break
+      case 0.5:
+        this.setPlaybackRate(PlaySpeed.SPEED_0_50_X)
+        break
+      case 1:
+        this.setPlaybackRate(PlaySpeed.SPEED_1_00_X)
+        break
+      case 1.5:
+        this.setPlaybackRate(PlaySpeed.SPEED_1_50_X)
+        break
+      case 2:
+        this.setPlaybackRate(PlaySpeed.SPEED_2_00_X)
+        break
+      default:
+        Log.showInfo(TAG, `Unsupported session speed : ${speed}`)
+        this.setAVSessionPlaybackState()
+        break
+    }
+  }
+
   setLoopPlayMode(mode: LoopPlayState): void {
     // 系统卡片也能修改模式，必须沿用同一入口同步播放策略和界面。
     Log.showInfo(TAG, `setLoopPlayMode : ${this.loopPlayMode} -> ${mode}`)
@@ -491,10 +526,10 @@ export class MediaPlayerController {
     if (this.playerMediaItem && (this.playerState == AVPlayerState.PLAYING ||
       this.playerState == AVPlayerState.PAUSED)) {
       return await PlaybackStatusService.getInstance().setPlaybackStatus(new PlaybackStatus({
-        item_uri: this.playerMediaItem.uri,
-        play_position: this.position.updateTime,
-        last_play_time: new Date().getTime(),
-        play_state: toPlaybackState(this.playerState)
+        itemUri: this.playerMediaItem.uri,
+        playPosition: this.position.updateTime,
+        lastPlayTime: new Date().getTime(),
+        playState: toPlaybackState(this.playerState)
       }))
     }
     return undefined

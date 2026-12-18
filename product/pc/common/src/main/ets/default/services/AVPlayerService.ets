@@ -223,6 +223,8 @@ export class AVPlayerService {
           this.lastReportSecond = -1
           this.duration = 0
           this.position = 0
+          // 复位后旧的定位等待不再有效，避免新媒体的进度回调被丢弃。
+          this.isSeeking = false
           await this.avPlayer.reset()
         }
       } catch (error) {
@@ -309,12 +311,19 @@ export class AVPlayerService {
   }
 
   seek(timeMs: number) {
-    if (this.avPlayer) {
+    if (this.avPlayer && playbackControlAllowStates.includes(this.avPlayer.state)) {
       this.isSeeking = true
       this.seekTarget = timeMs
       this.lastTime = timeMs
       this.lastReportSecond = Math.floor(timeMs / 1000)
-      this.avPlayer.seek(timeMs, media.SeekMode.SEEK_CLOSEST)
+      try {
+        this.avPlayer.seek(timeMs, media.SeekMode.SEEK_CLOSEST)
+      } catch (error) {
+        // 定位失败不能保留等待标记，否则后续进度回调会被一直丢弃。
+        this.isSeeking = false
+        const errorMsg = error as BusinessError
+        Log.showInfo(TAG, ` seek Catch , error code : ${errorMsg.code} , msg : ${errorMsg.message} `);
+      }
     }
   }
 
@@ -432,6 +441,8 @@ export class AVPlayerService {
 
   avPlayerSeekDoneChange(seekDoneTime: number) {
     Log.showInfo(TAG, ` avPlayerSeekDoneChange : ${seekDoneTime} `);
+    // 定位完成才是等待标记的结束信号，不能只依赖进度回调靠近目标位置。
+    this.isSeeking = false
     // 监听seek生效的事件
     this.changeNotify(PlayerEventState.SEEK_DONE, seekDoneTime)
   }

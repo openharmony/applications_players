@@ -14,23 +14,23 @@
 */
 
 export interface IPlaybackStatus {
-  item_uri: string;
-  play_position: number;
-  last_play_time: number;
-  play_state: number;
+  itemUri: string;
+  playPosition: number;
+  lastPlayTime: number;
+  playState: number;
 }
 
 @Sendable
 export class PlaybackStatus implements IPlaybackStatus {
-  public item_uri: string;
-  public play_position: number;
-  public last_play_time: number;
-  public play_state: number;
+  public itemUri: string;
+  public playPosition: number;
+  public lastPlayTime: number;
+  public playState: number;
 
   constructor(value: IPlaybackStatus) {
-    this.item_uri = value.item_uri;
-    this.play_position = value.play_position;
-    this.last_play_time = value.last_play_time;
-    this.play_state = value.play_state;
+    this.itemUri = value.itemUri;
+    this.playPosition = value.playPosition;
+    this.lastPlayTime = value.lastPlayTime;
+    this.playState = value.playState;
   }
 }

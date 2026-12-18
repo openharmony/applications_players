@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "entry_test_desc",
+      "value": "PC Player Test Module"
+    },
+    {
+      "name": "TestAbility_desc",
+      "value": "Test Ability for PC Player"
+    },
+    {
+      "name": "TestAbility_label",
+      "value": "PCPlayer Test"
+    },
+    {
+      "name": "test_page_title",
+      "value": "PC Player Test"
+    }
+  ]
+}

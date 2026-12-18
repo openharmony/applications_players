@@ -6,6 +6,15 @@
 
 This is a system pre-installed application. Users can enter the Player from the desktop icon, File Manager's "Open with" action, and other entry points.
 
+This project is a multi-product project. Both products share the bundle name, signing material, and the `AppScope` application-level configuration:
+
+| product   | Device form   | Source directories            | Documentation                                |
+| --------- | ------------- | ----------------------------- | -------------------------------------------- |
+| `default` | Phone, Tablet | `product/default/`, `common/` | This document                                |
+| `pc`      | 2in1          | `product/pc/`                 | [docs/README_pc_en.md](docs/README_pc_en.md) |
+
+Unless otherwise stated, the rest of this document describes the `default` product.
+
 ### Core Capabilities
 
 **Media List Browsing**
@@ -40,15 +49,26 @@ This is a system pre-installed application. Users can enter the Player from the 
 The Player adopts a layered and modular design, organizing code by product form, business features, and common capabilities, as illustrated below:
 ![Architecture](docs/figures/Player_en.png)
 
+The figure shows the architecture of the `default` product; for the `pc` product, see [docs/README_pc_en.md](docs/README_pc_en.md).
+
 ### Application Layer Design
 
 The overall structure is divided into three layers: Product Layer, Feature Layer, and Common Layer:
 
 | Layer | Key Directories | Responsibilities                                     |
 |------| -------------- |----------------------------------------|
-| Product Layer | `entry` | Phone and tablet share the same HAP entry: hosts the application entry, main pages, Ability lifecycle, and page navigation.     |
-| Feature Layer | `feature/media`, `feature/player`, `feature/search`, `feature/playlist` | Media List Browsing, Audio/Video Playback, Search, Playlist Management.     |
+| Product Layer | `product/default/entry` | Phone and tablet share the same HAP entry: hosts the application entry, main pages, Ability lifecycle, and page navigation.     |
+| Feature Layer | `product/default/feature/media`, `product/default/feature/player`, `product/default/feature/search`, `product/default/feature/playlist` | Media List Browsing, Audio/Video Playback, Search, Playlist Management.     |
 | Common Layer | `common` | Media scanning & monitoring, system context, permission management, database & persistence, playback engine, data source & model, search index, notifications, common UI components, utilities. |
+
+**Module Layout Across Products**
+
+| product   | Product Layer                                 | Feature Layer                                                   | Common Layer                                  |
+| --------- | --------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| `default` | `product/default/entry` (module name `phone`) | `product/default/feature/media`, `player`, `search`, `playlist` | `common` (module name `common`)               |
+| `pc`      | `product/pc/entry` (module name `pc`)         | —                                                               | `product/pc/common` (module name `pc_common`) |
+
+The mapping between modules and products is declared in `modules[].targets[].applyToProducts` of `build-profile.json5`.
 
 **Product Layer Module Details**
 
@@ -114,10 +134,10 @@ By scenario:
 
 ## Build
 
-This project is a multi-module HAR + HAP application project built with Hvigor, producing the `com.ohos.players` system application package.
+This project is a multi-product, multi-module HAR + HAP application project built with Hvigor, producing the `com.ohos.players` system application package.
 
 ### Environment Requirements
-- OpenHarmony SDK (this project's compileSdkVersion is "26.0.0", compatibleSdkVersion and targetVersion are 23)
+- OpenHarmony SDK: the `default` product uses compileSdkVersion "26.0.0" with compatibleSdkVersion and targetSdkVersion 23; the `pc` product uses 23 for all three
 - DevEco Studio or command-line Hvigor toolchain
 - System signing certificate (see `signature/`)
 
@@ -126,25 +146,37 @@ This project is a multi-module HAR + HAP application project built with Hvigor, 
 Run in the project root directory:
 
 ```bash
-# Open the project in DevEco Studio and run Build, or use the Hvigor CLI
-hvigorw assembleHap
+# Build the default product (phone, tablet)
+hvigorw assembleApp -p product=default
+
+# Build the pc product (2in1)
+hvigorw assembleApp -p product=pc
 ```
+
+You can also open the project in DevEco Studio, select the product, and run Build.
+
+### Build Artifacts
+
+| product   | Application package                                             | Entry HAP                                                         |
+| --------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `default` | `build/outputs/default/applications_players-default-signed.app` | `product/default/entry/build/default/outputs/default/Players.hap` |
+| `pc`      | `build/outputs/pc/applications_players-pc-signed.app`           | `product/pc/entry/build/pc/outputs/default/pc-default-signed.hap` |
 
 ## Player Development
 
-Player is developed using **ArkTS**, with the UI built on the ArkUI Stage model. The application hosts the main interface through `MainAbility`, completes media browsing and playback through `feature/media` / `feature/player`, and maintains data, scanning, and playback engine capabilities through `common`. Reference: [ArkUI Development Overview](https://gitcode.com/openharmony/docs/blob/master/en/application-dev/ui/arkts-ui-development-overview.md)
+Player is developed using **ArkTS**, with the UI built on the ArkUI Stage model. The application hosts the main interface through `MainAbility`, completes media browsing and playback through `product/default/feature/media` / `product/default/feature/player`, and maintains data, scanning, and playback engine capabilities through `common`. Reference: [ArkUI Development Overview](https://gitcode.com/openharmony/docs/blob/master/en/application-dev/ui/arkts-ui-development-overview.md)
 
 ### Development Based on Existing Modules
 
 Applicable scenarios: customizing existing capabilities, such as adjusting scan strategies, extending playback page interactions, modifying playlist sorting, or optimizing search experience.
 
-Identify the change target: locate by business boundary in `entry` (entry & home), `feature/media` (media list), `feature/player` (playback), `feature/playlist` (playlists), `feature/search` (search), or `common` (common capabilities).
+Identify the change target: locate by business boundary in `product/default/entry` (entry & home), `product/default/feature/media` (media list), `product/default/feature/player` (playback), `product/default/feature/playlist` (playlists), `product/default/feature/search` (search), or `common` (common capabilities).
 
 Some common modification scenarios are listed below:
 
 **Scenario 1: Modifying the Media List Flow**
-   - Page entry: `feature/media/src/main/ets/components/MediaAggregateView.ets`
-   - Business logic: `feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`
+   - Page entry: `product/default/feature/media/src/main/ets/components/MediaAggregateView.ets`
+   - Business logic: `product/default/feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`
 
 For example, to add custom processing after media list loading completes, add logic after the callback in `MediaAggregateViewModel.loadMediaFiles()`:
 ```typescript
@@ -166,9 +198,9 @@ public async loadMediaFiles(mediaType: MediaType, forceRefresh: boolean = false)
 ```
 **Scenario 2: Modifying the Playback Flow**
 
-   - Page entry: `feature/player/src/main/ets/pages/AudioPage.ets` (audio), `feature/player/src/main/ets/pages/VideoPlayPage.ets` (video)
-   - Playback control: `feature/player/src/main/ets/controller/AVPlayerController.ets`
-   - Session management: `feature/player/src/main/ets/session/AudioPlaybackSession.ets` / `VideoPlaybackSession.ets`
+   - Page entry: `product/default/feature/player/src/main/ets/pages/AudioPage.ets` (audio), `product/default/feature/player/src/main/ets/pages/VideoPlayPage.ets` (video)
+   - Playback control: `product/default/feature/player/src/main/ets/controller/AVPlayerController.ets`
+   - Session management: `product/default/feature/player/src/main/ets/session/AudioPlaybackSession.ets` / `VideoPlaybackSession.ets`
 
 For example, to adjust speed control logic, extend `AVPlayerController.setSpeed()`:
 ```typescript
@@ -189,8 +221,8 @@ setSpeed(speed: number): void {
 }
 ```
 **Scenario 3: Modifying the Playlist Flow**
-   - Page entry: `feature/playlist/src/main/ets/components/PlaylistDetailView.ets`
-   - Business orchestration: `entry/src/main/ets/viewmodel/PlaylistViewModel.ets`
+   - Page entry: `product/default/feature/playlist/src/main/ets/components/PlaylistDetailView.ets`
+   - Business orchestration: `product/default/entry/src/main/ets/viewmodel/PlaylistViewModel.ets`
    - Data persistence: `common/src/main/ets/persistence/rdb/MediaDbManager.ets`
 
 For example, to add name validation when creating a playlist, modify `PlaylistViewModel.submitNameDialog()`:
@@ -209,8 +241,8 @@ public async submitNameDialog(name: string): Promise<void> {
 }
 ```
 **Scenario 4: Modifying the Search Flow**
-   - Page entry: `feature/search/src/main/ets/components/SearchOverlay.ets`
-   - Business logic: `feature/search/src/main/ets/viewmodel/SearchViewModel.ets`
+   - Page entry: `product/default/feature/search/src/main/ets/components/SearchOverlay.ets`
+   - Business logic: `product/default/feature/search/src/main/ets/viewmodel/SearchViewModel.ets`
    - Search index: `common/src/main/ets/search/SearchIndexManager.ets`
 
 For example, to adjust search result scoring weights, modify the scoring logic in `SearchScorer`:
@@ -236,7 +268,7 @@ public static scoreFile(file: FileInfo, keywords: string[]): MatchResult {
 }
 ```
 **Scenario 5: Modifying UI Components**
-   - Home page components: `entry/src/main/ets/components/`.
+   - Home page components: `product/default/entry/src/main/ets/components/`.
    - Shared components: `common/src/main/ets/component/`.
 
 For example, to globally adjust empty state styles, modify `EmptyStateView`:
@@ -272,18 +304,18 @@ Common modification entry points:
 
 | Target     | Path                                                                                                  |
 |--------|-----------------------------------------------------------------------------------------------------|
-| App Entry   | `entry/src/main/ets/pages/MainPage.ets`                                                        |
-| Media List   | `feature/media/src/main/ets/components/MediaAggregateView.ets`                                             |
-| Media List ViewModel | `feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`                                        |
-| Audio Playback Page  | `feature/player/src/main/ets/pages/AudioPage.ets`                                            |
-| Video Playback Page | `feature/player/src/main/ets/pages/VideoPlayPage.ets`, `feature/player/src/main/ets/controller/VideoPlayerController.ets` |
-| Playlist Management | `feature/playlist/src/main/ets/components/PlaylistDetailView.ets` |
-| Search Page   | `feature/search/src/main/ets/components/SearchOverlay.ets`                                    |
+| App Entry   | `product/default/entry/src/main/ets/pages/MainPage.ets`                                                        |
+| Media List   | `product/default/feature/media/src/main/ets/components/MediaAggregateView.ets`                                             |
+| Media List ViewModel | `product/default/feature/media/src/main/ets/manager/MediaAggregateViewModel.ets`                                        |
+| Audio Playback Page  | `product/default/feature/player/src/main/ets/pages/AudioPage.ets`                                            |
+| Video Playback Page | `product/default/feature/player/src/main/ets/pages/VideoPlayPage.ets`, `product/default/feature/player/src/main/ets/controller/VideoPlayerController.ets` |
+| Playlist Management | `product/default/feature/playlist/src/main/ets/components/PlaylistDetailView.ets` |
+| Search Page   | `product/default/feature/search/src/main/ets/components/SearchOverlay.ets`                                    |
 | Playback Engine (queue/history/resume) | `common/src/main/ets/player/`, `common/src/main/ets/persistence/` |
 | Scanners | `common/src/main/ets/scan/` |
 | Database | `common/src/main/ets/persistence/rdb/MediaDbManager.ets` |
 | Thumbnails | `common/src/main/ets/thumbnail/ThumbnailManager.ets` |
-| UI Components   | `entry/src/main/ets/components/`, `common/src/main/ets/component/`                          |
+| UI Components   | `product/default/entry/src/main/ets/components/`, `common/src/main/ets/component/`                          |
 
 ### New Feature Capability Development
 
@@ -291,7 +323,7 @@ The following uses **"Adding a playback-related business capability (illustrativ
 
 > **Note**:
 >
-> This project uses an `entry + feature + common` multi-module structure with `entry` as the product entry. New business generally lands in an existing feature; if a new product form HAP is needed, register the corresponding module in `build-profile.json5`.
+> The `default` product uses an `entry + feature + common` multi-module structure with `product/default/entry` as the product entry. New business generally lands in an existing feature; if a new product form HAP is needed, register the corresponding product and module in `app.products` and `modules` of `build-profile.json5`.
 
 #### Target Business (example)
 
@@ -302,18 +334,18 @@ Users should be able to: set "stop playback after 30 minutes" on the playback pa
 | Problem to solve | Description |
 |--------------|----------------|
 | Timer setting must persist | Extend a table or field in `common`'s `persistence/rdb` and expose it via `MediaDbManager`; otherwise the setting is lost after restart |
-| Must stop playback at the appointed time | Extend the timed-stop logic in `feature/player`'s controller (e.g. `AVPlayerController`), and coordinate with `PlaybackQueueManager` and AVSession state |
-| For a new Feature HAR | Split View / ViewModel by MVVM; declare the dependency on `@ohos/common` in `feature/<module>/oh-package.json5`; export public APIs in `feature/<module>/Index.ets`; and add the dependency in `entry/oh-package.json5` |
+| Must stop playback at the appointed time | Extend the timed-stop logic in `product/default/feature/player`'s controller (e.g. `AVPlayerController`), and coordinate with `PlaybackQueueManager` and AVSession state |
+| For a new Feature HAR | Split View / ViewModel by MVVM; declare the dependency on `@ohos/common` in `product/default/feature/<module>/oh-package.json5`; export public APIs in `product/default/feature/<module>/Index.ets`; and add the dependency in `product/default/entry/oh-package.json5` |
 
 Suggested development flow:
 
-1. Implement persistence and playback control logic in the feature layer (`feature/player`, `common/persistence`).
-2. If the capability is independent enough, create a new `feature/xxx` HAR and declare dependencies in `build-profile.json5` and `entry/oh-package.json5`.
-3. Add corresponding UT / DT test cases in `entry/src/ohosTest`.
+1. Implement persistence and playback control logic in the feature layer (`product/default/feature/player`, `common/persistence`).
+2. If the capability is independent enough, create a new `product/default/feature/xxx` HAR and declare dependencies in `build-profile.json5` and `product/default/entry/oh-package.json5`.
+3. Add corresponding UT / DT test cases in `product/default/entry/src/ohosTest`.
 
 **Step 2: Configure / Verify Ability entry (so the system can "find" this capability)**
 
-Even if the business logic lives in a HAR, **externals still only launch Abilities declared in `entry`**. Therefore verify two key points in `entry/src/main/module.json5`:
+Even if the business logic lives in a HAR, **externals still only launch Abilities declared in `product/default/entry`**. Therefore verify two key points in `product/default/entry/src/main/module.json5`:
 
 1. **Ability coverage**: Whether the existing `MainAbility` covers the new scenario; if a new Ability / skills / Want filter is needed, declare it here, otherwise external Wants **cannot launch** it.
 2. **Permission sufficiency**: The new capability may require additional permissions.
@@ -336,15 +368,15 @@ After business data and Ability reachability are in place, modify pages to expos
 
 | UI | Location | Purpose |
 |----|------|------|
-| Add a "Sleep timer" entry on the playback page | `feature/player/src/main/ets/pages/AudioPage.ets` / `VideoPlayPage.ets` | Pop up timer options |
-| Timer options half-modal | New NavDestination under `entry/src/main/ets/pages/nav/` | Select a duration and write it to Step 1's persistence |
-| Playback queue panel state sync | `feature/player/src/main/ets/datasource/` | Show remaining time |
+| Add a "Sleep timer" entry on the playback page | `product/default/feature/player/src/main/ets/pages/AudioPage.ets` / `VideoPlayPage.ets` | Pop up timer options |
+| Timer options half-modal | New NavDestination under `product/default/entry/src/main/ets/pages/nav/` | Select a duration and write it to Step 1's persistence |
+| Playback queue panel state sync | `product/default/feature/player/src/main/ets/datasource/` | Show remaining time |
 
 To add an independent page:
 
-1. Add a NavDestination wrapper page under `entry/src/main/ets/pages/nav/`, placing business UI in the corresponding Feature;
-2. Register the route in `entry/src/main/ets/navigation/AppNavPageMap.ets`;
-3. Add a route name constant in `entry/src/main/ets/constants/AppNavRoutes.ets`;
+1. Add a NavDestination wrapper page under `product/default/entry/src/main/ets/pages/nav/`, placing business UI in the corresponding Feature;
+2. Register the route in `product/default/entry/src/main/ets/navigation/AppNavPageMap.ets`;
+3. Add a route name constant in `product/default/entry/src/main/ets/constants/AppNavRoutes.ets`;
 4. Use `NavRouterHelper` for unified navigation.
 
 ## Directory Structure
@@ -353,49 +385,56 @@ applications_players
 ├─AppScope                              # Application-level config and resources
 │  ├─app.json5                          # bundleName, version, etc.
 │  └─resources/                         # Global strings / icons
-├─entry                                 # Product Layer, hosting app entry, main pages, and page navigation
-│  └─src/main/ets/
-│     ├─abilities/                      # Ability entry and UIAbility lifecycle management
-│     ├─pages/                          # Home page, default index page, playlist page, and other main pages
-│     ├─pages/nav/                      # NavDestination sub-pages, including audio/video/search/settings, etc.
-│     ├─navigation/                     # NavPathStack route table and page registration
-│     ├─components/                     # Home page components, including header, category tabs, floating tab bar, etc.
-│     ├─viewmodel/                      # Page-level business orchestration, including home and playlist ViewModels
-│     ├─constants/                      # Route name, view size, and other constants
-│     └─utils/                          # External Want parsing (File Manager "Open with"), unified NavPathStack navigation, playlist cover resolution
-├─feature                               # Feature Layer
-│  ├─media/                             # Media List Browsing
-│  │  └─src/main/ets/
-│  │     ├─components/                  # List and grid view components
-│  │     ├─manager/                     # Media list business orchestration and state management
-│  │     ├─constants/                   # Layout mode, sort rule, UI size, and other constants
-│  │     └─datasource/                  # Media list LazyForEach data source adapter
-│  ├─player/                            # Audio / Video Playback
-│  │  └─src/main/ets/
-│  │     ├─pages/                       # Audio playback page, video playback page
-│  │     ├─component/                   # Video player and other player components
-│  │     ├─controller/                  # Playback control, including audio/video/common playback controllers
-│  │     ├─session/                     # AVSession media session and background playback management
-│  │     ├─viewmodel/                   # Video playback and PiP business orchestration
-│  │     ├─view/                        # Player app bar: TitleBar (back + title + action buttons) and ToolButton
-│  │     ├─datasource/                  # Playback queue half-modal LazyForEach data source with drag-reorder and current-track highlighting
-│  │     ├─utils/                       # Window mode detection (split/floating/PC), video aspect ratio & PiP size calculation, media title parsing
-│  │     └─constants/                   # Playback control, PiP, UI size, and other constants
-│  ├─playlist/                          # Playlist Management
-│  │  └─src/main/ets/
-│  │     ├─components/                  # Playlist list, detail, edit, and other components
-│  │     ├─datasource/                  # LazyForEach data sources for playlist grid cards and playlist tracks with drag-reorder
-│  │     ├─model/                       # Playlist card data model (id, name, track count, cover URI)
-│  │     ├─constants/                   # Playlist UI constants, including card style, grid layout, name input dialog, etc.
-│  │     └─utils/                       # Playlist name input validation (strips invalid chars, enforces max length)
-│  └─search/                            # Search
-│     └─src/main/ets/
-│        ├─components/                  # Search overlay, search result item, and other components
-│        ├─viewmodel/                   # Search business orchestration
-│        ├─manager/                     # Search index coordinator: builds inverted index from media cache, provides typed search (audio/video)
-│        ├─utils/                       # Search history and quick-search keyword persistence (Preferences-based)
-│        └─constants/                   # Search UI, preference, and other constants
-├─common                                # Common Capability Layer
+├─product                               # Source directories of all products
+│  ├─default                            # default product: phone, tablet
+│  │  ├─entry                           # Product Layer, module name phone; hosts app entry, main pages, and navigation
+│  │  │  └─src/main/ets/
+│  │  │     ├─abilities/                # Ability entry and UIAbility lifecycle management
+│  │  │     ├─pages/                    # Home page, default index page, playlist page, and other main pages
+│  │  │     ├─pages/nav/                # NavDestination sub-pages, including audio/video/search/settings, etc.
+│  │  │     ├─navigation/               # NavPathStack route table and page registration
+│  │  │     ├─components/               # Home page components, including header, category tabs, floating tab bar, etc.
+│  │  │     ├─viewmodel/                # Page-level business orchestration, including home and playlist ViewModels
+│  │  │     ├─constants/                # Route name, view size, and other constants
+│  │  │     └─utils/                    # External Want parsing (File Manager "Open with"), unified NavPathStack navigation, playlist cover resolution
+│  │  └─feature                         # Feature Layer
+│  │     ├─media/                       # Media List Browsing
+│  │     │  └─src/main/ets/
+│  │     │     ├─components/            # List and grid view components
+│  │     │     ├─manager/               # Media list business orchestration and state management
+│  │     │     ├─constants/             # Layout mode, sort rule, UI size, and other constants
+│  │     │     └─datasource/            # Media list LazyForEach data source adapter
+│  │     ├─player/                      # Audio / Video Playback
+│  │     │  └─src/main/ets/
+│  │     │     ├─pages/                 # Audio playback page, video playback page
+│  │     │     ├─component/             # Video player and other player components
+│  │     │     ├─controller/            # Playback control, including audio/video/common playback controllers
+│  │     │     ├─session/               # AVSession media session and background playback management
+│  │     │     ├─viewmodel/             # Video playback and PiP business orchestration
+│  │     │     ├─view/                  # Player app bar: TitleBar (back + title + action buttons) and ToolButton
+│  │     │     ├─datasource/            # Playback queue half-modal LazyForEach data source with drag-reorder and current-track highlighting
+│  │     │     ├─utils/                 # Window mode detection (split/floating/PC), video aspect ratio & PiP size calculation, media title parsing
+│  │     │     └─constants/             # Playback control, PiP, UI size, and other constants
+│  │     ├─playlist/                    # Playlist Management
+│  │     │  └─src/main/ets/
+│  │     │     ├─components/            # Playlist list, detail, edit, and other components
+│  │     │     ├─datasource/            # LazyForEach data sources for playlist grid cards and playlist tracks with drag-reorder
+│  │     │     ├─model/                 # Playlist card data model (id, name, track count, cover URI)
+│  │     │     ├─constants/             # Playlist UI constants, including card style, grid layout, name input dialog, etc.
+│  │     │     └─utils/                 # Playlist name input validation (strips invalid chars, enforces max length)
+│  │     └─search/                      # Search
+│  │        └─src/main/ets/
+│  │           ├─components/            # Search overlay, search result item, and other components
+│  │           ├─viewmodel/             # Search business orchestration
+│  │           ├─manager/               # Search index coordinator: builds inverted index from media cache, provides typed search (audio/video)
+│  │           ├─utils/                 # Search history and quick-search keyword persistence (Preferences-based)
+│  │           └─constants/             # Search UI, preference, and other constants
+│  └─pc                                 # pc product: 2in1, see docs/README_pc_en.md
+│     ├─entry                           # Product Layer, module name pc
+│     │  └─src/main/ets/                # Entry, pages, components, ViewModels
+│     └─common                          # Common Layer, module name pc_common (HAR)
+│        └─src/main/ets/default/        # Playback, files, database, dialogs, utilities
+├─common                                # Common Capability Layer of the default product, module name common
 │  └─src/main/ets/
 │     ├─bridge/                         # DI bridge interface for feature modules to access media list data
 │     ├─cache/                          # In-memory media list cache (5-min TTL, keyed by MediaType) to avoid redundant scans
@@ -417,8 +456,11 @@ applications_players
 ├─hvigor                                # Build tool configuration
 ├─signature                             # Signing certificate and profile
 ├─bundle.json                           # Component description: name, source path, system type, and build entry
-├─docs/figures/                         # Architecture/build documentation images
-├─build-profile.json5                   # Project-level configuration
+├─docs                                  # Documentation
+│  ├─figures/                           # Architecture/build documentation images
+│  ├─README_pc.md                       # pc product documentation (Chinese)
+│  └─README_pc_en.md                    # pc product documentation (English)
+├─build-profile.json5                   # Project-level configuration: products, signingConfigs, modules
 ├─oh-package.json5
 ├─README.md                             # Chinese documentation
 └─README_en.md                          # English documentation
@@ -427,9 +469,9 @@ applications_players
 ## Constraints
 - **Language**: ArkTS
 - **Runtime**: System pre-installed application (`com.ohos.players`), dependent on media playback, file access, and other system capabilities
-- **Device Types**: Phone, Tablet (see `entry/src/main/module.json5`)
+- **Device Types**: `default` is Phone and Tablet (see `product/default/entry/src/main/module.json5`); `pc` is 2in1 (see `product/pc/entry/src/main/module.json5`)
 - **Form Adaptation**: Landscape/portrait, PiP, and split-screen modes change page layout; multi-form validation is required when modifying UI
-- **Permissions**: The main permissions required by the Player are as follows (see `entry/src/main/module.json5`)
+- **Permissions**: The main permissions required by the Player are as follows (see `product/default/entry/src/main/module.json5`); for the `pc` product, see [docs/README_pc_en.md](docs/README_pc_en.md)
 
   | Permission | Authorization | Scenario |
   |------|---------|------|

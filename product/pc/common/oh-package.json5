@@ -1,0 +1,10 @@
+{
+  "name": "@ohos/pc_common",
+  "version": "1.0.0",
+  "description": "Media player common module.",
+  "main": "Index.ets",
+  "author": "",
+  "license": "",
+  "dependencies": {
+  }
+}

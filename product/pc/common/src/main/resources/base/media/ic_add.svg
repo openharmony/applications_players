@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_2" data-name="图层 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <style>
+      .cls-1, .cls-2 {
+        fill: #fff;
+        stroke-width: 0px;
+      }
+
+      .cls-2 {
+        opacity: .1;
+      }
+    </style>
+  </defs>
+  <g id="_图层_1-2" data-name="图层 1">
+    <g>
+      <circle class="cls-2" cx="16" cy="16" r="16"/>
+      <path class="cls-1" d="m21.36,15.11h-4.46v-4.46c0-.49-.4-.89-.89-.89s-.89.4-.89.89v4.46h-4.46c-.49,0-.89.4-.89.89s.4.89.89.89h4.46v4.46c0,.49.4.89.89.89s.89-.4.89-.89v-4.46h4.46c.49,0,.89-.4.89-.89s-.4-.89-.89-.89Z"/>
+    </g>
+  </g>
+</svg>

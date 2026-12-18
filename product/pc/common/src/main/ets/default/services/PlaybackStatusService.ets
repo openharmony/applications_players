@@ -1,0 +1,57 @@
+/*
+* Copyright (c) 2026 SwanLink (Jiangsu) Technology Development Co., LTD.
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*     http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*/
+
+import { PlaybackStatus } from '../bean/PlaybackStatus';
+import { Log } from '../utils/Log';
+import * as PlaybackStatusDao from '../dao/PlaybackStatusDao';
+
+
+const TAG = 'PlaybackStatusService'
+
+export class PlaybackStatusService {
+  private static instance: PlaybackStatusService;
+
+  static getInstance(): PlaybackStatusService {
+    Log.showInfo(TAG, ` getInstance `);
+    if (!PlaybackStatusService.instance) {
+      PlaybackStatusService.instance = new PlaybackStatusService();
+    }
+    return PlaybackStatusService.instance;
+  }
+
+  private constructor() {
+    Log.showInfo(TAG, ` constructor `);
+  }
+
+  async setPlaybackStatus(playbackStatus: PlaybackStatus): Promise<boolean> {
+    try {
+      const result = await PlaybackStatusDao.insertPlaybackStatus(playbackStatus)
+      return result > 0
+    } catch (error) {
+      Log.showError(TAG, `Error in setPlaybackStatus: ${JSON.stringify(error)}`);
+      return false;
+    }
+  }
+
+  async getPlaybackStatus(): Promise<PlaybackStatus | undefined> {
+    const result = await PlaybackStatusDao.getPlaybackStatus()
+    return result.length > 0 ? result[result.length - 1] : undefined
+  }
+
+  async clearPlaybackStatus(): Promise<boolean> {
+    const result = await PlaybackStatusDao.clearPlaybackStatus()
+    return result > 0
+  }
+}

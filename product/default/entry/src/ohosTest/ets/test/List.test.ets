@@ -28,6 +28,7 @@ import StartAbilitySortTest from './startability/StartAbilitySort.test'
 import MediaImportProgressTest from './import/MediaImportProgress.test';
 import SearchMatchEngineTest from './search/SearchMatchEngineTest';
 import PureTsUtilTest from './tsutils/PureTsUtil.test';
+import DurationSizeUtilTest from './tsutils/DurationSizeUtil.test';
 
 export default function testsuite() {
   FileListenerTest();
@@ -43,4 +44,5 @@ export default function testsuite() {
   MediaImportProgressTest();
   SearchMatchEngineTest();
   PureTsUtilTest();
+  DurationSizeUtilTest();
 }

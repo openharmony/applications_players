@@ -29,6 +29,7 @@ import MediaImportProgressTest from './import/MediaImportProgress.test';
 import SearchMatchEngineTest from './search/SearchMatchEngineTest';
 import PureTsUtilTest from './tsutils/PureTsUtil.test';
 import DurationSizeUtilTest from './tsutils/DurationSizeUtil.test';
+import M3uCsvUtilsTest from './tsutils/M3uCsvUtils.test';
 
 export default function testsuite() {
   FileListenerTest();
@@ -45,4 +46,5 @@ export default function testsuite() {
   SearchMatchEngineTest();
   PureTsUtilTest();
   DurationSizeUtilTest();
+  M3uCsvUtilsTest();
 }

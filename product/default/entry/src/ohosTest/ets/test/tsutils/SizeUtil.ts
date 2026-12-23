@@ -229,46 +229,15 @@ export class SizeUtil {
     if (trimmed.charAt(0) === '+') {
       index = 1;
     }
-    let numberText: string = '';
-    let dotCount: number = 0;
-    let digitCount: number = 0;
-    while (index < trimmed.length) {
-      const ch: string = trimmed.charAt(index);
-      if (ch >= '0' && ch <= '9') {
-        numberText += ch;
-        digitCount++;
-        index++;
-        continue;
-      }
-      if (ch === '.') {
-        if (dotCount > 0) {
-          return SizeUtil.INVALID;
-        }
-        dotCount++;
-        numberText += ch;
-        index++;
-        continue;
-      }
-      if (ch === ',') {
-        numberText += ch;
-        index++;
-        continue;
-      }
-      break;
-    }
-    if (digitCount === 0 || numberText.charAt(0) === '.' ||
-      numberText.charAt(numberText.length - 1) === '.') {
+    const numberEnd: number = SizeUtil.scanNumber(trimmed, index);
+    if (numberEnd < 0) {
       return SizeUtil.INVALID;
     }
-    if (numberText.indexOf(',') >= 0) {
-      if (!SizeUtil.isValidGrouping(numberText)) {
-        return SizeUtil.INVALID;
-      }
-      numberText = SizeUtil.removeCommas(numberText);
+    const numberText: string = SizeUtil.normalizeNumber(trimmed, index, numberEnd);
+    if (numberText.length === 0) {
+      return SizeUtil.INVALID;
     }
-    while (index < trimmed.length && SizeUtil.isSpace(trimmed.charAt(index))) {
-      index++;
-    }
+    index = SizeUtil.skipSpaces(trimmed, numberEnd);
     const unit: string = trimmed.substring(index).trim();
     if (SizeUtil.containsSpace(unit)) {
       return SizeUtil.INVALID;
@@ -281,13 +250,99 @@ export class SizeUtil {
     if (!Number.isFinite(numberValue)) {
       return SizeUtil.INVALID;
     }
-    const multiplier: number = Math.pow(base, power);
-    const result: number = numberValue * multiplier;
-    if (!Number.isFinite(result) || result < 0 ||
-      result > SizeUtil.MAX_SAFE_INTEGER) {
+    const result: number = numberValue * Math.pow(base, power);
+    if (!Number.isFinite(result) || result < 0 || result > SizeUtil.MAX_SAFE_INTEGER) {
       return SizeUtil.INVALID;
     }
     return Math.round(result);
+  }
+
+  /**
+   * 扫描数字部分，允许数字、逗号与小数点；出现多个小数点返回 -1。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @return number 数字结束下标，非法结构返回 -1
+   */
+  private static scanNumber(text: string, start: number): number {
+    let index: number = start;
+    let dotCount: number = 0;
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if ((ch >= '0' && ch <= '9') || ch === ',') {
+        index++;
+        continue;
+      }
+      if (ch === '.') {
+        if (dotCount > 0) {
+          return -1;
+        }
+        dotCount++;
+        index++;
+        continue;
+      }
+      break;
+    }
+    return index;
+  }
+
+  /**
+   * 校验数字文本并去掉合法的千分位逗号，非法文本返回空字符串。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @param end 结束下标
+   * @return string 规范化后的数字文本，非法返回空字符串
+   */
+  private static normalizeNumber(text: string, start: number, end: number): string {
+    if (end <= start) {
+      return '';
+    }
+    const raw: string = text.substring(start, end);
+    if (raw.charAt(0) === '.' || raw.charAt(raw.length - 1) === '.') {
+      return '';
+    }
+    if (!SizeUtil.hasDigit(raw)) {
+      return '';
+    }
+    if (raw.indexOf(',') < 0) {
+      return raw;
+    }
+    if (!SizeUtil.isValidGrouping(raw)) {
+      return '';
+    }
+    return SizeUtil.removeCommas(raw);
+  }
+
+  /**
+   * 判断文本中是否至少包含一位数字。
+   *
+   * @param text 文本
+   * @return boolean true 表示包含数字
+   */
+  private static hasDigit(text: string): boolean {
+    for (let index = 0; index < text.length; index++) {
+      const ch: string = text.charAt(index);
+      if (ch >= '0' && ch <= '9') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 跳过空白字符，返回新的下标。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @return number 新的下标
+   */
+  private static skipSpaces(text: string, start: number): number {
+    let index: number = start;
+    while (index < text.length && SizeUtil.isSpace(text.charAt(index))) {
+      index++;
+    }
+    return index;
   }
 
   /**
@@ -348,22 +403,25 @@ export class SizeUtil {
     if (key === '' || key === 'b' || key === 'byte' || key === 'bytes') {
       return 0;
     }
-    if (key === 'k' || key === 'kb' || (allowIec && key === 'kib')) {
-      return 1;
+    let core: string = key;
+    let iec: boolean = false;
+    if (key.length >= 2 && key.substring(key.length - 2) === 'ib') {
+      iec = true;
+      core = key.substring(0, key.length - 2);
+    } else if (key.charAt(key.length - 1) === 'b') {
+      core = key.substring(0, key.length - 1);
     }
-    if (key === 'm' || key === 'mb' || (allowIec && key === 'mib')) {
-      return 2;
+    if (iec && !allowIec) {
+      return SizeUtil.INVALID;
     }
-    if (key === 'g' || key === 'gb' || (allowIec && key === 'gib')) {
-      return 3;
+    if (core.length !== 1) {
+      return SizeUtil.INVALID;
     }
-    if (key === 't' || key === 'tb' || (allowIec && key === 'tib')) {
-      return 4;
+    const position: number = 'kmgtp'.indexOf(core);
+    if (position < 0) {
+      return SizeUtil.INVALID;
     }
-    if (key === 'p' || key === 'pb' || (allowIec && key === 'pib')) {
-      return 5;
-    }
-    return SizeUtil.INVALID;
+    return position + 1;
   }
 
   /**

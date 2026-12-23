@@ -32,6 +32,52 @@
  */
 export class TemplateUtil {
   /**
+   * 判断当前位置是否为转义的左花括号对。
+   *
+   * @param text 文本
+   * @param index 当前下标
+   * @return boolean true 表示转义的占位符起始标记
+   */
+  private static isEscapedOpen(text: string, index: number): boolean {
+    return text.charAt(index) === '\\' && index + 2 < text.length &&
+      text.charAt(index + 1) === '{' && text.charAt(index + 2) === '{';
+  }
+
+  /**
+   * 判断当前位置是否为占位符起始标记。
+   *
+   * @param text 文本
+   * @param index 当前下标
+   * @return boolean true 表示占位符起始
+   */
+  private static isPlaceholderStart(text: string, index: number): boolean {
+    return text.charAt(index) === '{' && index + 1 < text.length &&
+      text.charAt(index + 1) === '{';
+  }
+
+  /**
+   * 判断占位符内部文本是否为可渲染内容。
+   *
+   * @param inner 占位符内部文本
+   * @return boolean true 表示普通占位符
+   */
+  private static isPlaceholderInner(inner: string): boolean {
+    const trimmed: string = inner.trim();
+    return trimmed.length > 0 && trimmed.charAt(0) !== '#' && trimmed.charAt(0) !== '/';
+  }
+
+  /**
+   * 提取占位符的键名。
+   *
+   * @param inner 占位符内部文本
+   * @return string 去空白后的键名
+   */
+  private static placeholderKey(inner: string): string {
+    const pipeIndex: number = inner.indexOf('|');
+    const rawKey: string = pipeIndex >= 0 ? inner.substring(0, pipeIndex) : inner;
+    return rawKey.trim();
+  }
+  /**
    * 渲染模板中的 "{{key}}" 与 "{{key|default}}" 占位符。
    *
    * 键存在时使用对应的值（空字符串也会替换）；键不存在时，带默认值的占位符
@@ -47,49 +93,56 @@ export class TemplateUtil {
     let result: string = '';
     let index: number = 0;
     while (index < template.length) {
-      const ch: string = template.charAt(index);
-      if (ch === '\\' && index + 2 < template.length && template.charAt(index + 1) === '{' &&
-        template.charAt(index + 2) === '{') {
+      if (TemplateUtil.isEscapedOpen(template, index)) {
         result += '{{';
         index += 3;
         continue;
       }
-      if (ch === '{' && index + 1 < template.length && template.charAt(index + 1) === '{') {
-        const closeIndex: number = template.indexOf('}}', index + 2);
-        if (closeIndex < 0) {
-          result += template.substring(index);
-          break;
-        }
-        const inner: string = template.substring(index + 2, closeIndex);
-        const trimmedInner: string = inner.trim();
-        if (trimmedInner.length === 0 || trimmedInner.charAt(0) === '#' || trimmedInner.charAt(0) === '/') {
-          result += template.substring(index, closeIndex + 2);
-          index = closeIndex + 2;
-          continue;
-        }
-        const pipeIndex: number = inner.indexOf('|');
-        let key: string = pipeIndex >= 0 ? inner.substring(0, pipeIndex) : inner;
-        key = key.trim();
-        if (key.length === 0) {
-          result += template.substring(index, closeIndex + 2);
-          index = closeIndex + 2;
-          continue;
-        }
-        const value: string | undefined = values.get(key);
-        if (value !== undefined) {
-          result += value;
-        } else if (pipeIndex >= 0) {
-          result += inner.substring(pipeIndex + 1);
-        } else if (keepMissing) {
-          result += '{{' + inner + '}}';
-        }
-        index = closeIndex + 2;
+      if (!TemplateUtil.isPlaceholderStart(template, index)) {
+        result += template.charAt(index);
+        index++;
         continue;
       }
-      result += ch;
-      index++;
+      const closeIndex: number = template.indexOf('}}', index + 2);
+      if (closeIndex < 0) {
+        result += template.substring(index);
+        break;
+      }
+      const inner: string = template.substring(index + 2, closeIndex);
+      result += TemplateUtil.renderPlaceholder(inner, values, keepMissing);
+      index = closeIndex + 2;
     }
     return result;
+  }
+
+  /**
+   * 渲染单个占位符文本；条件块标记、空键与无法解析的内容原样返回。
+   *
+   * @param inner 占位符内部文本
+   * @param values 键值表
+   * @param keepMissing 键不存在且无默认值时是否保留占位符
+   * @return string 替换结果
+   */
+  private static renderPlaceholder(inner: string, values: Map<string, string>, keepMissing: boolean): string {
+    if (!TemplateUtil.isPlaceholderInner(inner)) {
+      return '{{' + inner + '}}';
+    }
+    const key: string = TemplateUtil.placeholderKey(inner);
+    if (key.length === 0) {
+      return '{{' + inner + '}}';
+    }
+    const value: string | undefined = values.get(key);
+    if (value !== undefined) {
+      return value;
+    }
+    const pipeIndex: number = inner.indexOf('|');
+    if (pipeIndex >= 0) {
+      return inner.substring(pipeIndex + 1);
+    }
+    if (keepMissing) {
+      return '{{' + inner + '}}';
+    }
+    return '';
   }
 
   /**
@@ -136,31 +189,26 @@ export class TemplateUtil {
     const keys: Array<string> = [];
     let index: number = 0;
     while (index < template.length) {
-      const ch: string = template.charAt(index);
-      if (ch === '\\' && index + 2 < template.length && template.charAt(index + 1) === '{' &&
-        template.charAt(index + 2) === '{') {
+      if (TemplateUtil.isEscapedOpen(template, index)) {
         index += 3;
         continue;
       }
-      if (ch === '{' && index + 1 < template.length && template.charAt(index + 1) === '{') {
-        const closeIndex: number = template.indexOf('}}', index + 2);
-        if (closeIndex < 0) {
-          break;
-        }
-        const inner: string = template.substring(index + 2, closeIndex);
-        const trimmedInner: string = inner.trim();
-        if (trimmedInner.length > 0 && trimmedInner.charAt(0) !== '#' && trimmedInner.charAt(0) !== '/') {
-          const pipeIndex: number = inner.indexOf('|');
-          const rawKey: string = pipeIndex >= 0 ? inner.substring(0, pipeIndex) : inner;
-          const key: string = rawKey.trim();
-          if (key.length > 0 && keys.indexOf(key) < 0) {
-            keys.push(key);
-          }
-        }
-        index = closeIndex + 2;
+      if (!TemplateUtil.isPlaceholderStart(template, index)) {
+        index++;
         continue;
       }
-      index++;
+      const closeIndex: number = template.indexOf('}}', index + 2);
+      if (closeIndex < 0) {
+        break;
+      }
+      const inner: string = template.substring(index + 2, closeIndex);
+      if (TemplateUtil.isPlaceholderInner(inner)) {
+        const key: string = TemplateUtil.placeholderKey(inner);
+        if (key.length > 0 && keys.indexOf(key) < 0) {
+          keys.push(key);
+        }
+      }
+      index = closeIndex + 2;
     }
     return keys;
   }
@@ -214,30 +262,23 @@ export class TemplateUtil {
     let count: number = 0;
     let index: number = 0;
     while (index < template.length) {
-      const ch: string = template.charAt(index);
-      if (ch === '\\' && index + 2 < template.length && template.charAt(index + 1) === '{' &&
-        template.charAt(index + 2) === '{') {
+      if (TemplateUtil.isEscapedOpen(template, index)) {
         index += 3;
         continue;
       }
-      if (ch === '{' && index + 1 < template.length && template.charAt(index + 1) === '{') {
-        const closeIndex: number = template.indexOf('}}', index + 2);
-        if (closeIndex < 0) {
-          break;
-        }
-        const inner: string = template.substring(index + 2, closeIndex);
-        const trimmedInner: string = inner.trim();
-        if (trimmedInner.length > 0 && trimmedInner.charAt(0) !== '#' && trimmedInner.charAt(0) !== '/') {
-          const pipeIndex: number = inner.indexOf('|');
-          const rawKey: string = pipeIndex >= 0 ? inner.substring(0, pipeIndex) : inner;
-          if (rawKey.trim().length > 0) {
-            count++;
-          }
-        }
-        index = closeIndex + 2;
+      if (!TemplateUtil.isPlaceholderStart(template, index)) {
+        index++;
         continue;
       }
-      index++;
+      const closeIndex: number = template.indexOf('}}', index + 2);
+      if (closeIndex < 0) {
+        break;
+      }
+      const inner: string = template.substring(index + 2, closeIndex);
+      if (TemplateUtil.isPlaceholderInner(inner) && TemplateUtil.placeholderKey(inner).length > 0) {
+        count++;
+      }
+      index = closeIndex + 2;
     }
     return count;
   }

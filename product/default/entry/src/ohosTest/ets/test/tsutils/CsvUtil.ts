@@ -25,8 +25,22 @@
  */
 
 /**
+ * 带引号字段的扫描结果。
+ */
+class CsvFieldResult {
+  value: string = '';
+  nextIndex: number = 0;
+
+  constructor(value: string, nextIndex: number) {
+    this.value = value;
+    this.nextIndex = nextIndex;
+  }
+}
+
+/**
  * CSV 解析、生成与查询工具类。
  */
+
 export class CsvUtil {
   /**
    * 解析 CSV 文本为二维字符串数组。
@@ -43,30 +57,15 @@ export class CsvUtil {
     const rows: Array<Array<string>> = [];
     let row: Array<string> = [];
     let field: string = '';
-    let inQuotes: boolean = false;
     let recordTouched: boolean = false;
     let index: number = 0;
     while (index < text.length) {
       const ch: string = text.charAt(index);
-      if (inQuotes) {
-        if (ch === '"') {
-          if (index + 1 < text.length && text.charAt(index + 1) === '"') {
-            field += '"';
-            index += 2;
-            continue;
-          }
-          inQuotes = false;
-          index++;
-          continue;
-        }
-        field += ch;
-        index++;
-        continue;
-      }
       if (ch === '"' && field.length === 0) {
-        inQuotes = true;
         recordTouched = true;
-        index++;
+        const quoted: CsvFieldResult = CsvUtil.readQuotedField(text, index + 1);
+        field += quoted.value;
+        index = quoted.nextIndex;
         continue;
       }
       if (ch === separator) {
@@ -76,10 +75,7 @@ export class CsvUtil {
         continue;
       }
       if (ch === '\r' || ch === '\n') {
-        if (ch === '\r' && index + 1 < text.length && text.charAt(index + 1) === '\n') {
-          index++;
-        }
-        index++;
+        index = CsvUtil.skipNewline(text, index);
         row.push(field);
         field = '';
         rows.push(row);
@@ -95,6 +91,58 @@ export class CsvUtil {
       rows.push(row);
     }
     return rows;
+  }
+
+  /**
+   * 读取引号字段内容，支持两个连续引号表示一个引号。
+   *
+   * @param text 文本
+   * @param start 开引号之后的下标
+   * @return CsvFieldResult 字段值与下一个扫描位置
+   */
+  private static readQuotedField(text: string, start: number): CsvFieldResult {
+    let index: number = start;
+    let value: string = '';
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (ch === '"') {
+        if (CsvUtil.isEscapedQuote(text, index)) {
+          value += '"';
+          index += 2;
+          continue;
+        }
+        return new CsvFieldResult(value, index + 1);
+      }
+      value += ch;
+      index++;
+    }
+    return new CsvFieldResult(value, index);
+  }
+
+  /**
+   * 判断当前位置的引号是否与下一个引号组成转义。
+   *
+   * @param text 文本
+   * @param index 引号下标
+   * @return boolean true 表示两个连续引号
+   */
+  private static isEscapedQuote(text: string, index: number): boolean {
+    return index + 1 < text.length && text.charAt(index + 1) === '"';
+  }
+
+  /**
+   * 跳过 CRLF 或单个换行符，返回下一行的起始下标。
+   *
+   * @param text 文本
+   * @param index 换行符下标
+   * @return number 下一行的起始下标
+   */
+  private static skipNewline(text: string, index: number): number {
+    if (text.charAt(index) === '\r' && index + 1 < text.length &&
+      text.charAt(index + 1) === '\n') {
+      return index + 2;
+    }
+    return index + 1;
   }
 
   /**
@@ -203,39 +251,12 @@ export class CsvUtil {
    */
   public static detectDelimiter(text: string, candidates: Array<string> = [',', ';', '\t', '|']): string {
     const validCandidates: Array<string> = [];
-    const counts: Array<number> = [];
     for (let index = 0; index < candidates.length; index++) {
       if (candidates[index].length === 1) {
         validCandidates.push(candidates[index]);
-        counts.push(0);
       }
     }
-    let inQuotes: boolean = false;
-    for (let index = 0; index < text.length; index++) {
-      const ch: string = text.charAt(index);
-      if (inQuotes) {
-        if (ch === '"') {
-          if (index + 1 < text.length && text.charAt(index + 1) === '"') {
-            index++;
-            continue;
-          }
-          inQuotes = false;
-        }
-        continue;
-      }
-      if (ch === '"') {
-        inQuotes = true;
-        continue;
-      }
-      if (ch === '\r' || ch === '\n') {
-        break;
-      }
-      for (let candidateIndex = 0; candidateIndex < validCandidates.length; candidateIndex++) {
-        if (ch === validCandidates[candidateIndex]) {
-          counts[candidateIndex]++;
-        }
-      }
-    }
+    const counts: Array<number> = CsvUtil.countFirstRecord(text, validCandidates);
     let bestIndex: number = -1;
     for (let index = 0; index < counts.length; index++) {
       if (counts[index] > 0 && (bestIndex < 0 || counts[index] > counts[bestIndex])) {
@@ -246,6 +267,51 @@ export class CsvUtil {
       return ',';
     }
     return validCandidates[bestIndex];
+  }
+
+  /**
+   * 统计第一条记录中每个候选分隔符出现的次数。
+   *
+   * @param text 文本
+   * @param candidates 候选分隔符列表
+   * @return Array<number> 与候选列表对应的出现次数
+   */
+  private static countFirstRecord(text: string, candidates: Array<string>): Array<number> {
+    const counts: Array<number> = [];
+    for (let index = 0; index < candidates.length; index++) {
+      counts.push(0);
+    }
+    let inQuotes: boolean = false;
+    let index: number = 0;
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (inQuotes) {
+        if (ch === '"') {
+          if (CsvUtil.isEscapedQuote(text, index)) {
+            index += 2;
+            continue;
+          }
+          inQuotes = false;
+        }
+        index++;
+        continue;
+      }
+      if (ch === '"') {
+        inQuotes = true;
+        index++;
+        continue;
+      }
+      if (ch === '\r' || ch === '\n') {
+        break;
+      }
+      for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+        if (ch === candidates[candidateIndex]) {
+          counts[candidateIndex]++;
+        }
+      }
+      index++;
+    }
+    return counts;
   }
 
   /**

@@ -381,43 +381,15 @@ export class UrlQueryUtil {
         index++;
         continue;
       }
-      let needed: number = 0;
-      let codePoint: number = 0;
-      let minCodePoint: number = 0;
-      if (first >= 0xC2 && first <= 0xDF) {
-        needed = 1;
-        codePoint = first & 0x1F;
-        minCodePoint = 0x80;
-      } else if (first >= 0xE0 && first <= 0xEF) {
-        needed = 2;
-        codePoint = first & 0x0F;
-        minCodePoint = 0x800;
-      } else if (first >= 0xF0 && first <= 0xF4) {
-        needed = 3;
-        codePoint = first & 0x07;
-        minCodePoint = 0x10000;
-      } else {
-        result += '\uFFFD';
+      const needed: number = UrlQueryUtil.utf8PrefixLength(first);
+      if (needed < 0) {
+        result += String.fromCharCode(0xFFFD);
         index++;
         continue;
       }
-      if (index + needed >= bytes.length) {
-        result += '\uFFFD';
-        index++;
-        continue;
-      }
-      let valid: boolean = true;
-      for (let offset = 1; offset <= needed; offset++) {
-        const next: number = bytes[index + offset];
-        if ((next & 0xC0) !== 0x80) {
-          valid = false;
-          break;
-        }
-        codePoint = (codePoint << 6) | (next & 0x3F);
-      }
-      if (!valid || codePoint < minCodePoint || codePoint > 0x10FFFF ||
-        (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
-        result += '\uFFFD';
+      const codePoint: number = UrlQueryUtil.utf8CodePoint(bytes, index, needed);
+      if (codePoint < 0) {
+        result += String.fromCharCode(0xFFFD);
         index++;
         continue;
       }
@@ -425,6 +397,63 @@ export class UrlQueryUtil {
       index += needed + 1;
     }
     return result;
+  }
+
+  /**
+   * 返回 UTF-8 首字节对应的后续字节数量，非法首字节返回 -1。
+   *
+   * @param first 首字节
+   * @return number 后续字节数量，非法首字节返回 -1
+   */
+  private static utf8PrefixLength(first: number): number {
+    if (first >= 0xC2 && first <= 0xDF) {
+      return 1;
+    }
+    if (first >= 0xE0 && first <= 0xEF) {
+      return 2;
+    }
+    if (first >= 0xF0 && first <= 0xF4) {
+      return 3;
+    }
+    return -1;
+  }
+
+  /**
+   * 从字节数组读取完整 UTF-8 序列并计算码点，非法序列返回 -1。
+   *
+   * @param bytes 字节数组
+   * @param index 首字节下标
+   * @param needed 后续字节数量
+   * @return number 码点，非法序列返回 -1
+   */
+  private static utf8CodePoint(bytes: Array<number>, index: number, needed: number): number {
+    if (index + needed >= bytes.length) {
+      return -1;
+    }
+    let codePoint: number = 0;
+    let minCodePoint: number = 0;
+    if (needed === 1) {
+      codePoint = bytes[index] & 0x1F;
+      minCodePoint = 0x80;
+    } else if (needed === 2) {
+      codePoint = bytes[index] & 0x0F;
+      minCodePoint = 0x800;
+    } else {
+      codePoint = bytes[index] & 0x07;
+      minCodePoint = 0x10000;
+    }
+    for (let offset = 1; offset <= needed; offset++) {
+      const next: number = bytes[index + offset];
+      if ((next & 0xC0) !== 0x80) {
+        return -1;
+      }
+      codePoint = (codePoint << 6) | (next & 0x3F);
+    }
+    if (codePoint < minCodePoint || codePoint > 0x10FFFF ||
+      (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+      return -1;
+    }
+    return codePoint;
   }
 
   /**

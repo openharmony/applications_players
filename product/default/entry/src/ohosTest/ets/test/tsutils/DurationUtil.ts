@@ -57,61 +57,20 @@ export class DurationUtil {
     let total: number = 0;
     let tokenCount: number = 0;
     while (index < trimmed.length) {
-      while (index < trimmed.length && DurationUtil.isSpace(trimmed.charAt(index))) {
-        index++;
-      }
+      index = DurationUtil.skipSpaces(trimmed, index);
       if (index >= trimmed.length) {
         break;
       }
-      let numberText: string = '';
-      let dotSeen: boolean = false;
-      let digits: number = 0;
-      while (index < trimmed.length) {
-        const ch: string = trimmed.charAt(index);
-        if (ch >= '0' && ch <= '9') {
-          numberText += ch;
-          digits++;
-          index++;
-          continue;
-        }
-        if (ch === '.') {
-          if (dotSeen) {
-            return DurationUtil.INVALID;
-          }
-          dotSeen = true;
-          numberText += ch;
-          index++;
-          continue;
-        }
-        break;
-      }
-      if (digits === 0 || numberText.charAt(0) === '.') {
+      const numberEnd: number = DurationUtil.scanNumber(trimmed, index);
+      if (numberEnd < 0 || !DurationUtil.isValidNumber(trimmed, index, numberEnd)) {
         return DurationUtil.INVALID;
       }
-      if (numberText.charAt(numberText.length - 1) === '.') {
-        return DurationUtil.INVALID;
-      }
-      while (index < trimmed.length && DurationUtil.isSpace(trimmed.charAt(index))) {
-        index++;
-      }
-      let unit: string = '';
-      while (index < trimmed.length) {
-        const ch: string = trimmed.charAt(index);
-        if (DurationUtil.isSpace(ch) || (ch >= '0' && ch <= '9') || ch === '.') {
-          break;
-        }
-        unit += ch;
-        index++;
-      }
-      let multiplier: number;
-      if (unit.length === 0) {
-        if (tokenCount !== 0 || trimmed.substring(index).trim().length > 0) {
-          return DurationUtil.INVALID;
-        }
-        multiplier = DurationUtil.MS_PER_SECOND;
-      } else {
-        multiplier = DurationUtil.unitMultiplier(unit);
-      }
+      const numberText: string = trimmed.substring(index, numberEnd);
+      index = DurationUtil.skipSpaces(trimmed, numberEnd);
+      const unitEnd: number = DurationUtil.scanUnit(trimmed, index);
+      const unit: string = trimmed.substring(index, unitEnd);
+      index = unitEnd;
+      const multiplier: number = DurationUtil.tokenMultiplier(trimmed, index, unit, tokenCount);
       if (multiplier < 0) {
         return DurationUtil.INVALID;
       }
@@ -130,6 +89,113 @@ export class DurationUtil {
       return DurationUtil.INVALID;
     }
     return result;
+  }
+
+  /**
+   * 跳过空白字符，返回新的下标。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @return number 新的下标
+   */
+  private static skipSpaces(text: string, start: number): number {
+    let index: number = start;
+    while (index < text.length && DurationUtil.isSpace(text.charAt(index))) {
+      index++;
+    }
+    return index;
+  }
+
+  /**
+   * 扫描数字部分，遇到非数字和点号时停止；出现多个小数点返回 -1。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @return number 数字结束下标，非法结构返回 -1
+   */
+  private static scanNumber(text: string, start: number): number {
+    let index: number = start;
+    let dotSeen: boolean = false;
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (ch >= '0' && ch <= '9') {
+        index++;
+        continue;
+      }
+      if (ch === '.') {
+        if (dotSeen) {
+          return -1;
+        }
+        dotSeen = true;
+        index++;
+        continue;
+      }
+      break;
+    }
+    return index;
+  }
+
+  /**
+   * 校验数字文本非空、至少包含一位数字且不以点号开头或结尾。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @param end 结束下标
+   * @return boolean true 表示合法
+   */
+  private static isValidNumber(text: string, start: number, end: number): boolean {
+    if (end <= start) {
+      return false;
+    }
+    const numberText: string = text.substring(start, end);
+    if (numberText.charAt(0) === '.' || numberText.charAt(numberText.length - 1) === '.') {
+      return false;
+    }
+    for (let index = 0; index < numberText.length; index++) {
+      const ch: string = numberText.charAt(index);
+      if (ch >= '0' && ch <= '9') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * 扫描单位部分，遇到空白、数字或点号时停止。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @return number 单位结束下标
+   */
+  private static scanUnit(text: string, start: number): number {
+    let index: number = start;
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (DurationUtil.isSpace(ch) || (ch >= '0' && ch <= '9') || ch === '.') {
+        break;
+      }
+      index++;
+    }
+    return index;
+  }
+
+  /**
+   * 返回单位对应的毫秒倍率；无单位时只允许单个裸数字按秒处理。
+   *
+   * @param text 文本
+   * @param index 单位结束后的下标
+   * @param unit 单位文本
+   * @param tokenCount 已解析的片段数
+   * @return number 毫秒倍率，非法单位返回 -1
+   */
+  private static tokenMultiplier(text: string, index: number, unit: string, tokenCount: number): number {
+    if (unit.length > 0) {
+      return DurationUtil.unitMultiplier(unit);
+    }
+    if (tokenCount !== 0 || text.substring(index).trim().length > 0) {
+      return DurationUtil.INVALID;
+    }
+    return DurationUtil.MS_PER_SECOND;
   }
 
   /**

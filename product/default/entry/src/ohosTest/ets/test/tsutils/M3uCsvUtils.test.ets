@@ -42,7 +42,7 @@ export default function M3uCsvUtilsTest() {
       expect(second.duration).assertEqual(-1);
     });
 
-    it('PARSE_MASTER_PLAYLIST', 0, () => {
+    it('PARSE_EXTENDED_PLAYLIST', 0, () => {
       const text: string = '#EXTM3U\n' +
         '#EXT-X-STREAM-INF:BANDWIDTH=1280000,RESOLUTION=640x360,CODECS="avc1.4d401e,mp4a.40.2"\n' +
         'low.m3u8\n';

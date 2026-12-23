@@ -304,8 +304,46 @@ export class M3uPlaylist {
 }
 
 /**
+ * M3U 解析过程中尚未落到条目上的待定状态。
+ */
+class M3uParseState {
+  title: string = '';
+  duration: number = -1;
+  attributes: M3uAttributes = new M3uAttributes();
+  hasExtInf: boolean = false;
+  stream: boolean = false;
+  streamAttributes: M3uAttributes = new M3uAttributes();
+
+  /**
+   * 重置待定状态，供下一条目录使用。
+   */
+  reset(): void {
+    this.title = '';
+    this.duration = -1;
+    this.attributes = new M3uAttributes();
+    this.hasExtInf = false;
+    this.stream = false;
+    this.streamAttributes = new M3uAttributes();
+  }
+}
+
+/**
+ * 属性值解析结果：解析出的值与下一个扫描位置。
+ */
+class M3uAttributeValue {
+  value: string = '';
+  nextIndex: number = 0;
+
+  constructor(value: string, nextIndex: number) {
+    this.value = value;
+    this.nextIndex = nextIndex;
+  }
+}
+
+/**
  * M3U/M3U8 文本解析与生成工具类。
  */
+
 export class M3uPlaylistUtil {
   /**
    * 解析 M3U/M3U8 文本为播放列表对象。
@@ -319,68 +357,88 @@ export class M3uPlaylistUtil {
   public static parse(text: string): M3uPlaylist {
     const playlist: M3uPlaylist = new M3uPlaylist();
     const lines: Array<string> = M3uPlaylistUtil.splitLines(text);
-    const extInfPrefix: string = '#EXTINF:';
-    const streamInfPrefix: string = '#EXT-X-STREAM-INF:';
-    const versionPrefix: string = '#EXT-X-VERSION:';
-    let pendingTitle: string = '';
-    let pendingDuration: number = -1;
-    let pendingAttributes: M3uAttributes = new M3uAttributes();
-    let hasExtInf: boolean = false;
-    let pendingStream: boolean = false;
-    let pendingStreamAttributes: M3uAttributes = new M3uAttributes();
+    const state: M3uParseState = new M3uParseState();
     for (let index = 0; index < lines.length; index++) {
-      const line: string = lines[index].trim();
-      if (line.length === 0) {
-        continue;
-      }
-      if (line === '#EXTM3U') {
-        playlist.header = line;
-        continue;
-      }
-      if (line.indexOf(versionPrefix) === 0) {
-        const versionText: string = line.substring(versionPrefix.length).trim();
-        const version: number = Number(versionText);
-        if (Number.isFinite(version) && version >= 0) {
-          playlist.version = Math.floor(version);
-        }
-        continue;
-      }
-      if (line.indexOf(streamInfPrefix) === 0) {
-        playlist.isMaster = true;
-        pendingStream = true;
-        pendingStreamAttributes = M3uPlaylistUtil.parseAttributeText(
-          line.substring(streamInfPrefix.length), ',');
-        continue;
-      }
-      if (line.indexOf(extInfPrefix) === 0) {
-        const parsed: M3uEntry = new M3uEntry();
-        M3uPlaylistUtil.parseExtInf(line, parsed);
-        pendingTitle = parsed.title;
-        pendingDuration = parsed.duration;
-        pendingAttributes = parsed.attributes;
-        hasExtInf = true;
-        continue;
-      }
-      if (line.charAt(0) === '#') {
-        continue;
-      }
-      const entry: M3uEntry = new M3uEntry(line, pendingTitle, pendingDuration);
-      if (pendingStream) {
-        entry.isStream = true;
-        entry.attributes.merge(pendingStreamAttributes);
-      }
-      if (hasExtInf) {
-        entry.attributes.merge(pendingAttributes);
-      }
-      playlist.entries.push(entry);
-      pendingTitle = '';
-      pendingDuration = -1;
-      pendingAttributes = new M3uAttributes();
-      hasExtInf = false;
-      pendingStream = false;
-      pendingStreamAttributes = new M3uAttributes();
+      M3uPlaylistUtil.parseLine(lines[index].trim(), playlist, state);
     }
     return playlist;
+  }
+
+  /**
+   * 解析一行文本，指令行交给 parseDirective，地址行生成条目。
+   *
+   * @param line 去除首尾空白后的行
+   * @param playlist 目标播放列表
+   * @param state 待定状态
+   */
+  private static parseLine(line: string, playlist: M3uPlaylist, state: M3uParseState): void {
+    if (line.length === 0) {
+      return;
+    }
+    if (line.charAt(0) === '#') {
+      M3uPlaylistUtil.parseDirective(line, playlist, state);
+      return;
+    }
+    M3uPlaylistUtil.appendEntry(playlist, state, line);
+  }
+
+  /**
+   * 解析 #EXTM3U、#EXT-X-VERSION、#EXT-X-STREAM-INF 与 #EXTINF 指令。
+   *
+   * @param line 指令行
+   * @param playlist 目标播放列表
+   * @param state 待定状态
+   */
+  private static parseDirective(line: string, playlist: M3uPlaylist, state: M3uParseState): void {
+    const versionPrefix: string = '#EXT-X-VERSION:';
+    const streamInfPrefix: string = '#EXT-X-STREAM-INF:';
+    const extInfPrefix: string = '#EXTINF:';
+    if (line === '#EXTM3U') {
+      playlist.header = line;
+      return;
+    }
+    if (line.indexOf(versionPrefix) === 0) {
+      const version: number = Number(line.substring(versionPrefix.length).trim());
+      if (Number.isFinite(version) && version >= 0) {
+        playlist.version = Math.floor(version);
+      }
+      return;
+    }
+    if (line.indexOf(streamInfPrefix) === 0) {
+      playlist.isMaster = true;
+      state.stream = true;
+      state.streamAttributes = M3uPlaylistUtil.parseAttributeText(
+        line.substring(streamInfPrefix.length), ',');
+      return;
+    }
+    if (line.indexOf(extInfPrefix) === 0) {
+      const parsed: M3uEntry = new M3uEntry();
+      M3uPlaylistUtil.parseExtInf(line, parsed);
+      state.title = parsed.title;
+      state.duration = parsed.duration;
+      state.attributes = parsed.attributes;
+      state.hasExtInf = true;
+    }
+  }
+
+  /**
+   * 根据待定状态生成条目并追加到播放列表。
+   *
+   * @param playlist 目标播放列表
+   * @param state 待定状态
+   * @param location 条目地址
+   */
+  private static appendEntry(playlist: M3uPlaylist, state: M3uParseState, location: string): void {
+    const entry: M3uEntry = new M3uEntry(location, state.title, state.duration);
+    if (state.stream) {
+      entry.isStream = true;
+      entry.attributes.merge(state.streamAttributes);
+    }
+    if (state.hasExtInf) {
+      entry.attributes.merge(state.attributes);
+    }
+    playlist.addEntry(entry);
+    state.reset();
   }
 
   /**
@@ -458,61 +516,127 @@ export class M3uPlaylistUtil {
     const commaMode: boolean = separator === ',';
     let index: number = 0;
     while (index < text.length) {
-      while (index < text.length && M3uPlaylistUtil.isAttributeSeparator(text.charAt(index), commaMode)) {
-        index++;
-      }
+      index = M3uPlaylistUtil.skipSeparators(text, index, commaMode);
       if (index >= text.length) {
         break;
       }
-      let key: string = '';
-      while (index < text.length) {
-        const ch: string = text.charAt(index);
-        if (ch === '=' || ch === '"' || M3uPlaylistUtil.isAttributeSeparator(ch, commaMode)) {
-          break;
-        }
-        key += ch;
-        index++;
-      }
-      if (key.length === 0 || index >= text.length || text.charAt(index) !== '=') {
-        while (index < text.length && !M3uPlaylistUtil.isAttributeSeparator(text.charAt(index), commaMode)) {
-          index++;
-        }
+      const keyEnd: number = M3uPlaylistUtil.scanKeyEnd(text, index, commaMode);
+      if (keyEnd <= index || keyEnd >= text.length || text.charAt(keyEnd) !== '=') {
+        index = M3uPlaylistUtil.skipToSeparator(text, keyEnd, commaMode);
         continue;
       }
-      index++;
-      let value: string = '';
-      if (index < text.length && text.charAt(index) === '"') {
-        index++;
-        while (index < text.length) {
-          const ch: string = text.charAt(index);
-          if (ch === '\\' && index + 1 < text.length) {
-            value += text.charAt(index + 1);
-            index += 2;
-            continue;
-          }
-          if (ch === '"') {
-            index++;
-            break;
-          }
-          value += ch;
-          index++;
-        }
-        while (index < text.length && !M3uPlaylistUtil.isAttributeSeparator(text.charAt(index), commaMode)) {
-          index++;
-        }
-      } else {
-        while (index < text.length) {
-          const ch: string = text.charAt(index);
-          if (M3uPlaylistUtil.isAttributeSeparator(ch, commaMode)) {
-            break;
-          }
-          value += ch;
-          index++;
-        }
-      }
-      attributes.set(key, value);
+      const key: string = text.substring(index, keyEnd);
+      const parsed: M3uAttributeValue = M3uPlaylistUtil.parseValue(text, keyEnd + 1, commaMode);
+      attributes.set(key, parsed.value);
+      index = parsed.nextIndex;
     }
     return attributes;
+  }
+
+  /**
+   * 跳过连续的属性分隔符。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @param commaMode true 表示逗号模式
+   * @return number 新的下标
+   */
+  private static skipSeparators(text: string, start: number, commaMode: boolean): number {
+    let index: number = start;
+    while (index < text.length && M3uPlaylistUtil.isAttributeSeparator(text.charAt(index), commaMode)) {
+      index++;
+    }
+    return index;
+  }
+
+  /**
+   * 跳到下一个属性分隔符处。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @param commaMode true 表示逗号模式
+   * @return number 分隔符下标或文本长度
+   */
+  private static skipToSeparator(text: string, start: number, commaMode: boolean): number {
+    let index: number = start;
+    while (index < text.length && !M3uPlaylistUtil.isAttributeSeparator(text.charAt(index), commaMode)) {
+      index++;
+    }
+    return index;
+  }
+
+  /**
+   * 扫描属性键的结束位置。
+   *
+   * @param text 文本
+   * @param start 起始下标
+   * @param commaMode true 表示逗号模式
+   * @return number 键结束下标
+   */
+  private static scanKeyEnd(text: string, start: number, commaMode: boolean): number {
+    let index: number = start;
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (ch === '=' || ch === '"' || M3uPlaylistUtil.isAttributeSeparator(ch, commaMode)) {
+        break;
+      }
+      index++;
+    }
+    return index;
+  }
+
+  /**
+   * 解析等号后的属性值，支持双引号与反斜杠转义。
+   *
+   * @param text 文本
+   * @param start 等号之后的下标
+   * @param commaMode true 表示逗号模式
+   * @return M3uAttributeValue 属性值与下一个扫描位置
+   */
+  private static parseValue(text: string, start: number, commaMode: boolean): M3uAttributeValue {
+    if (start < text.length && text.charAt(start) === '"') {
+      const quoted: M3uAttributeValue = M3uPlaylistUtil.parseQuotedValue(text, start + 1);
+      const nextIndex: number = M3uPlaylistUtil.skipToSeparator(text, quoted.nextIndex, commaMode);
+      return new M3uAttributeValue(quoted.value, nextIndex);
+    }
+    let index: number = start;
+    let value: string = '';
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (M3uPlaylistUtil.isAttributeSeparator(ch, commaMode)) {
+        break;
+      }
+      value += ch;
+      index++;
+    }
+    return new M3uAttributeValue(value, index);
+  }
+
+  /**
+   * 解析双引号内的属性值，未闭合时读到文本末尾。
+   *
+   * @param text 文本
+   * @param start 开引号之后的下标
+   * @return M3uAttributeValue 属性值与下一个扫描位置
+   */
+  private static parseQuotedValue(text: string, start: number): M3uAttributeValue {
+    let index: number = start;
+    let value: string = '';
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (ch === '\\' && index + 1 < text.length) {
+        value += text.charAt(index + 1);
+        index += 2;
+        continue;
+      }
+      if (ch === '"') {
+        index++;
+        break;
+      }
+      value += ch;
+      index++;
+    }
+    return new M3uAttributeValue(value, index);
   }
 
   /**

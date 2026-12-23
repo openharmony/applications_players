@@ -71,8 +71,22 @@ export class Version {
 }
 
 /**
+ * 比较器的操作符与版本文本。
+ */
+class ComparatorSpec {
+  op: string = '=';
+  rest: string = '';
+
+  constructor(op: string, rest: string) {
+    this.op = op;
+    this.rest = rest;
+  }
+}
+
+/**
  * 版本号解析、比较与约束匹配工具类。
  */
+
 export class VersionUtil {
   /**
    * 解析版本文本，失败返回 null。
@@ -404,67 +418,102 @@ export class VersionUtil {
     if (text.length === 0) {
       return false;
     }
-    let op: string = '=';
-    let rest: string = text;
-    if (text.length >= 2) {
-      const two: string = text.substring(0, 2);
-      if (two === '>=' || two === '<=' || two === '!=' || two === '<>') {
-        op = two;
-        rest = text.substring(2);
-      }
-    }
-    if (op === '=' && rest === text) {
-      const first: string = text.charAt(0);
-      if (first === '>' || first === '<' || first === '=' || first === '^' || first === '~') {
-        op = first;
-        rest = text.substring(1);
-      }
-    }
-    const target: Version | null = VersionUtil.parse(rest);
+    const spec: ComparatorSpec = VersionUtil.splitComparator(text);
+    const target: Version | null = VersionUtil.parse(spec.rest);
     if (target === null) {
       return false;
     }
     const order: number = VersionUtil.compare(version, target);
+    const simple: number = VersionUtil.simpleMatch(spec.op, order);
+    if (simple >= 0) {
+      return simple === 1;
+    }
+    return VersionUtil.rangeMatch(spec.op, version, target, order);
+  }
+
+  /**
+   * 拆分比较器前缀与版本文本。
+   *
+   * @param text 去除首尾空白后的比较器
+   * @return ComparatorSpec 操作符与剩余文本
+   */
+  private static splitComparator(text: string): ComparatorSpec {
+    if (text.length >= 2) {
+      const two: string = text.substring(0, 2);
+      if (two === '>=' || two === '<=' || two === '!=' || two === '<>') {
+        return new ComparatorSpec(two, text.substring(2));
+      }
+    }
+    const first: string = text.charAt(0);
+    if (first === '>' || first === '<' || first === '=' || first === '^' || first === '~') {
+      return new ComparatorSpec(first, text.substring(1));
+    }
+    return new ComparatorSpec('=', text);
+  }
+
+  /**
+   * 处理简单比较操作符，返回 -1 表示需要走范围比较。
+   *
+   * @param op 操作符
+   * @param order 版本比较结果
+   * @return number 1 满足，0 不满足，-1 范围操作符
+   */
+  private static simpleMatch(op: string, order: number): number {
     if (op === '=') {
-      return order === 0;
+      return order === 0 ? 1 : 0;
     }
     if (op === '!=' || op === '<>') {
-      return order !== 0;
+      return order !== 0 ? 1 : 0;
     }
     if (op === '>') {
-      return order > 0;
+      return order > 0 ? 1 : 0;
     }
     if (op === '>=') {
-      return order >= 0;
+      return order >= 0 ? 1 : 0;
     }
     if (op === '<') {
-      return order < 0;
+      return order < 0 ? 1 : 0;
     }
     if (op === '<=') {
-      return order <= 0;
+      return order <= 0 ? 1 : 0;
     }
+    return -1;
+  }
+
+  /**
+   * 处理 ^ 与 ~ 范围操作符。
+   *
+   * @param op 操作符
+   * @param version 待判断版本
+   * @param target 目标版本
+   * @param order 版本比较结果
+   * @return boolean true 表示满足
+   */
+  private static rangeMatch(op: string, version: Version, target: Version, order: number): boolean {
     if (op === '^') {
-      if (order < 0) {
-        return false;
-      }
-      let upper: Version;
-      if (target.major > 0) {
-        upper = new Version(target.major + 1, 0, 0);
-      } else if (target.minor > 0) {
-        upper = new Version(0, target.minor + 1, 0);
-      } else {
-        upper = new Version(0, 0, target.patch + 1);
-      }
-      return VersionUtil.compare(version, upper) < 0;
+      return order >= 0 && VersionUtil.compare(version, VersionUtil.caretUpper(target)) < 0;
     }
     if (op === '~') {
-      if (order < 0) {
-        return false;
-      }
       const upper: Version = new Version(target.major, target.minor + 1, 0);
-      return VersionUtil.compare(version, upper) < 0;
+      return order >= 0 && VersionUtil.compare(version, upper) < 0;
     }
     return false;
+  }
+
+  /**
+   * 返回 ^ 操作符对应的上界版本（不含）。
+   *
+   * @param target 目标版本
+   * @return Version 上界版本
+   */
+  private static caretUpper(target: Version): Version {
+    if (target.major > 0) {
+      return new Version(target.major + 1, 0, 0);
+    }
+    if (target.minor > 0) {
+      return new Version(0, target.minor + 1, 0);
+    }
+    return new Version(0, 0, target.patch + 1);
   }
 
   /**

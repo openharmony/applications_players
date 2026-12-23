@@ -281,37 +281,60 @@ export class CsvUtil {
     for (let index = 0; index < candidates.length; index++) {
       counts.push(0);
     }
-    let inQuotes: boolean = false;
     let index: number = 0;
     while (index < text.length) {
       const ch: string = text.charAt(index);
-      if (inQuotes) {
-        if (ch === '"') {
-          if (CsvUtil.isEscapedQuote(text, index)) {
-            index += 2;
-            continue;
-          }
-          inQuotes = false;
-        }
-        index++;
-        continue;
-      }
       if (ch === '"') {
-        inQuotes = true;
-        index++;
+        index = CsvUtil.skipQuotedRegion(text, index + 1);
         continue;
       }
       if (ch === '\r' || ch === '\n') {
         break;
       }
-      for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-        if (ch === candidates[candidateIndex]) {
-          counts[candidateIndex]++;
-        }
-      }
+      CsvUtil.countInCandidates(ch, candidates, counts);
       index++;
     }
     return counts;
+  }
+
+  /**
+   * 跳过引号区域，返回闭引号之后的位置。
+   *
+   * 连续两个引号视为转义引号并继续向后扫描；未找到闭引号时返回文本长度。
+   *
+   * @param text 文本
+   * @param start 开引号之后的位置
+   * @return number 闭引号之后的位置
+   */
+  private static skipQuotedRegion(text: string, start: number): number {
+    let index: number = start;
+    while (index < text.length) {
+      const ch: string = text.charAt(index);
+      if (ch === '"' && CsvUtil.isEscapedQuote(text, index)) {
+        index += 2;
+        continue;
+      }
+      if (ch === '"') {
+        return index + 1;
+      }
+      index++;
+    }
+    return text.length;
+  }
+
+  /**
+   * 将单个字符与候选分隔符逐一比较并累加计数。
+   *
+   * @param ch 当前字符
+   * @param candidates 候选分隔符列表
+   * @param counts 与候选列表对应的计数数组
+   */
+  private static countInCandidates(ch: string, candidates: Array<string>, counts: Array<number>): void {
+    for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+      if (ch === candidates[candidateIndex]) {
+        counts[candidateIndex]++;
+      }
+    }
   }
 
   /**
